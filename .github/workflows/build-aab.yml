@@ -1,0 +1,82 @@
+name: "🤖 Android"
+run-name: "🤖 Android · ${{ github.event.head_commit.message || 'manual build' }}"
+
+# Android app: test APK (installs directly on a phone) and, when the 4 keystore secrets exist,
+# the signed .aab for Google Play. Runs only when Android files or the app page change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/build-aab.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # the job also asks for write access itself, so it works whatever the repository default is
+    permissions:
+      contents: write
+    # 24.04 image ships with the Android SDK preinstalled (ANDROID_HOME is set)
+    runs-on: ubuntu-24.04
+    env:
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+
+      # test APK = the release code (R8) signed with the fixed test key, so it installs over the previous one
+      - name: Build test APK
+        run: |
+          gradle assembleQa --stacktrace
+          cp app/build/outputs/apk/qa/app-qa.apk Super-Planner-Calendar-Android.apk
+
+      - name: Decode keystore
+        if: env.HAS_KEYSTORE == 'true'
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+
+      - name: Build signed AAB for Google Play
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_PATH: ../release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          gradle bundleRelease --stacktrace
+          cp app/build/outputs/bundle/release/app-release.aab Super-Planner-Calendar-Android-GooglePlay.aab
+
+      # a Release instead of an artifact: release files do not use the Actions storage quota
+      - name: Publish to Release (android-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest Super-Planner-Calendar-Android.apk $( [ -f Super-Planner-Calendar-Android-GooglePlay.aab ] && echo Super-Planner-Calendar-Android-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
+            --title "Android (build ${{ github.run_number }})" \
+            --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
+
+      # copy for the app's updater: the main repository is private, so the app reads builds from a public repository (super-planner-updates)
+      - name: Publish to public updates repository
+        continue-on-error: true
+        env:
+          UPDATES_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          gh release delete android-latest --repo panaceaun-cmd/super-planner-updates --cleanup-tag --yes || true
+          gh release create android-latest Super-Planner-Calendar-Android.apk --repo panaceaun-cmd/super-planner-updates --prerelease \
+            --title "Android (build ${{ github.run_number }})" --notes "Build #${{ github.run_number }}"

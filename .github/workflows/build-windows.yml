@@ -1,0 +1,171 @@
+name: "🪟 Windows"
+run-name: "🪟 Windows · ${{ github.event.head_commit.message || 'manual build' }}"
+
+# Windows installer (~10 MB), built on a Windows machine of GitHub.
+# The app's text files come in one file, desktop/windows-app.bundle (easy to upload), unpacked first into:
+#   desktop/src-tauri  - the program (Tauri: uses the WebView2 browser engine that comes with Windows)
+#   desktop/app        - the same app page as Android/iPhone + the reminder pop-up
+#   desktop/whisper    - offline speech recognition program (downloaded here)
+#   desktop/installer.iss - Inno Setup installer; it downloads the speech model while installing, with a progress bar
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - 'app/src/main/assets/index.html'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Unpack the Windows app (desktop/windows-app.bundle)
+        shell: python
+        run: |
+          # Unpacks desktop/windows-app.bundle into desktop/ and puts the pictures and the sound
+          # (already in the repository from the earlier Windows version) where the program expects them.
+          import os, re, shutil, sys
+          base = 'desktop'
+          text = open(os.path.join(base, 'windows-app.bundle'), encoding='utf-8').read().replace('\r\n', '\n')
+          parts = re.split(r'^===== FILE: (.+?) =====\n', text, flags=re.M)
+          count = 0
+          for name, body in zip(parts[1::2], parts[2::2]):
+              name = name.strip()
+              if name.startswith(('/', '\\')) or '..' in name:
+                  sys.exit('bad file name in bundle: ' + name)
+              path = os.path.join(base, name)
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, 'w', encoding='utf-8', newline='\n') as f:
+                  f.write(body)
+              print('unpacked', name, len(body))
+              count += 1
+          if count < 8:
+              sys.exit('bundle incomplete: %d files' % count)
+          copies = {'build/icon.ico': ['src-tauri/icons/icon.ico'],
+                    'assets/icon.png': ['src-tauri/icons/icon.png', 'app/icon.png'],
+                    'assets/reminder_beep.wav': ['app/reminder_beep.wav']}
+          for src, dests in copies.items():
+              s = os.path.join(base, src)
+              if not os.path.isfile(s):
+                  sys.exit('missing in the repository: desktop/' + src)
+              for d in dests:
+                  d = os.path.join(base, d)
+                  os.makedirs(os.path.dirname(d), exist_ok=True)
+                  shutil.copyfile(s, d)
+                  print('copied', src, '->', d)
+
+      - name: Put the app page into the Windows app
+        shell: pwsh
+        run: Copy-Item app/src/main/assets/index.html desktop/app/index.html
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'desktop/src-tauri -> target'
+
+      - name: Build the program
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          $conf = 'src-tauri/tauri.conf.json'
+          (Get-Content $conf -Raw -Encoding utf8) -replace '"version": "1.0.0"', '"version": "1.0.${{ github.run_number }}"' | Set-Content $conf -Encoding utf8NoBOM
+          npx --yes @tauri-apps/cli@2 build --no-bundle
+          if ($LASTEXITCODE -ne 0) { throw 'program build failed' }
+          $exe = Get-ChildItem src-tauri/target/release -Filter *.exe -File | Sort-Object Length -Descending | Select-Object -First 1
+          if (-not $exe) { throw 'program not found' }
+          New-Item -ItemType Directory -Force -Path build-out | Out-Null
+          Copy-Item $exe.FullName build-out/SuperPlannerCalendar.exe
+          Get-ChildItem build-out | Format-Table Name, Length
+
+      # A fixed version: the newest whisper.cpp releases (1.9.4, 1.9.5) were published without the Windows program.
+      - name: Get speech recognition program (whisper.cpp)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          New-Item -ItemType Directory -Force -Path wtmp, desktop/whisper | Out-Null
+          $got = $false
+          foreach ($v in 'v1.9.1', 'v1.8.7', 'v1.8.6') {
+            try {
+              Invoke-WebRequest "https://github.com/ggml-org/whisper.cpp/releases/download/$v/whisper-bin-x64.zip" -OutFile wtmp/whisper-bin-x64.zip
+              Write-Host "whisper.cpp $v"; $got = $true; break
+            } catch { Write-Host "whisper.cpp $v not available: $($_.Exception.Message)" }
+          }
+          if (-not $got) { throw 'whisper.cpp Windows program not found' }
+          Expand-Archive wtmp/whisper-bin-x64.zip -DestinationPath wtmp/bin
+          $cli = Get-ChildItem wtmp/bin -Recurse -Filter whisper-cli.exe | Select-Object -First 1
+          if (-not $cli) { throw 'whisper-cli.exe not in the zip' }
+          # only what whisper-cli needs: the program, whisper*.dll and ggml*.dll
+          Get-ChildItem $cli.DirectoryName -File |
+            Where-Object { $_.Name -eq 'whisper-cli.exe' -or ($_.Extension -eq '.dll' -and $_.Name -match '^(whisper|ggml)') } |
+            Copy-Item -Destination desktop/whisper
+          Get-ChildItem desktop/whisper | Format-Table Name, Length
+
+      # The same model the installer downloads (and its checksum), the same command line as the program:
+      # English sample, language found by itself. Fails the build if anything is wrong.
+      - name: Check speech recognition works
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $iss = Get-Content desktop/installer.iss -Raw
+          $url = [regex]::Match($iss, '#define ModelUrl "([^"]+)"').Groups[1].Value
+          $sha = [regex]::Match($iss, '#define ModelSha256 "([^"]+)"').Groups[1].Value
+          Invoke-WebRequest $url -OutFile wtmp/model.bin
+          $got = (Get-FileHash wtmp/model.bin -Algorithm SHA256).Hash.ToLower()
+          Write-Host "model sha256 $got"
+          if ($got -ne $sha) { throw "model checksum differs from installer.iss ($sha)" }
+          Invoke-WebRequest 'https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav' -OutFile wtmp/jfk.wav
+          $t0 = Get-Date
+          $out = & desktop/whisper/whisper-cli.exe -m wtmp/model.bin -f wtmp/jfk.wav -l auto -nt -t 4 2> wtmp/log.txt
+          $code = $LASTEXITCODE
+          $log = Get-Content wtmp/log.txt -Raw
+          Write-Host "exit $code in $([int]((Get-Date) - $t0).TotalSeconds) s"
+          Write-Host "text: $out"
+          Write-Host ($log -split "`n" | Select-String 'auto-detected')
+          if ($code -ne 0) { Write-Host $log; throw 'whisper-cli failed' }
+          if ($log -notmatch 'auto-detected language: en') { throw 'language not detected' }
+          if ("$out" -notmatch 'country') { throw 'wrong text' }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $find = { Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
+          $iscc = & $find
+          if (-not $iscc) { choco install innosetup -y --no-progress | Out-Null; $iscc = & $find }
+          if (-not $iscc) { throw 'Inno Setup not found' }
+          Write-Host "Inno Setup: $iscc"
+          & $iscc "/DAppVersion=1.0.${{ github.run_number }}" desktop/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'installer build failed' }
+          Get-ChildItem desktop/dist | Format-Table Name, Length
+
+      # a Release instead of an artifact: release files do not use the Actions storage quota
+      - name: Publish to Release (windows-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release delete windows-latest --cleanup-tag --yes || true
+          gh release create windows-latest desktop/dist/Super-Planner-Calendar-Windows-Setup.exe --target "${{ github.sha }}" --prerelease \
+            --title "Windows (build ${{ github.run_number }})" \
+            --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
+
+      - name: Publish to public updates repository
+        continue-on-error: true
+        shell: bash
+        env:
+          UPDATES_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          gh release delete windows-latest --repo panaceaun-cmd/super-planner-updates --cleanup-tag --yes || true
+          gh release create windows-latest desktop/dist/Super-Planner-Calendar-Windows-Setup.exe --repo panaceaun-cmd/super-planner-updates --prerelease \
+            --title "Windows (build ${{ github.run_number }})" --notes "Build #${{ github.run_number }}"
