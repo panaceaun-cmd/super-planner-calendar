@@ -12158,8 +12158,7 @@ function wxStripPaint(){
 }
 document.getElementById('dayView').addEventListener('click', e=>{
   if(!wxOn() || !wxDay(plDate) || planDraw) return;
-  // the hour grid is NOT here: a tap on a time row (or on an event) opens the reminder form, the weather opens from the strip, the date or the all-day row
-  if(!e.target.closest('#plWx, #plAllday, #plLabel')) return;
+  if(!e.target.closest('#plGrid, #plWx, #plAllday, #plLabel, .pl-scroll')) return;
   e.stopPropagation(); e.preventDefault(); wxOpenDay(plDate);
 }, true);
 document.getElementById('sheet').addEventListener('click', e=>{ const b = e.target.closest('[data-wxiso]'); if(b) wxOpenDay(b.dataset.wxiso); });
