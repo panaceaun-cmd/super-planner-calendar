@@ -173,3 +173,12 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 4. Дополнительные времена напоминаний не входят в резервную копию.
 5. Автоперевод не проверен носителями языков.
 6. Местные праздники 2027 для части городов не опубликованы; Rust-код сохранения окна Windows не компилировался.
+
+## Hungary (HU) — 4 Dec 2026
+- `PACK_DATA.HU` (after GB, before `let PACK`): `nativeLang:'hu'`, `shift:false` (weekend holidays are not moved; bridge days / working Saturdays are fixed by yearly decree and are NOT included), `sunClosed:false`, `keepSunday:true`, `capKey:'budapest'`, `wikiHost:'hu.wikipedia.org'`.
+- 20 regions (19 vármegye + Budapest), 3155 places: all 3154 settlements of the KSH gazetteer (Helységnévtár 2026, `IrszHnk`) with coordinates from the open `hungarian-settlements` list; Budapest is one place (its 23 districts are search aliases). Six places had no coordinates (Halastó, Kápolna, Kék, Korlát, Köröm, Terem) and sit at the centre of their district (approximate).
+- 63 holiday entries in 60 groups: 14 days off by law (1 Jan, 15 Mar, Good Friday, Easter Sun/Mon, 1 May, Pentecost Sun/Mon, 20 Aug, 23 Oct, 1 Nov, 24/25/26 Dec), 27 national observances (`obs`), 19 local observances (`cities`, e.g. Debrecen city day, Busójárás in Mohács on Carnival Sunday = Easter−49, Hollókő Easter, Sopron Day of Loyalty). Hungary has no municipal public holidays: local days are observances only. Local dates come from city sites; Pécs, Szolnok, Székesfehérvár, Mohács battle, Győr St Ladislaus are only medium confidence.
+- Advent = four rules `B:12-04:0`, `B:12-11:0`, `B:12-18:0`, `B:12-25:0` (Sunday strictly before the date).
+- Texts in 50 languages, machine-made and then reviewed by language by independent passes. Wikipedia titles checked only as search results (the proxy blocks hu.wikipedia.org); several holidays use the list page `Magyarországi_ünnepek_és_emléknapok_listája` or a related article.
+- Tests: section 18 in `tests/run_tests.py`.
+- iPhone workflow `build-ios.yml` is now manual only (`workflow_dispatch`).

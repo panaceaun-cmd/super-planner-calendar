@@ -4,13 +4,7 @@ run-name: "🍏 iPhone · ${{ github.event.head_commit.message || 'manual build'
 # iPhone app, built on a Mac of GitHub (no Mac needed at home) from ios/ and the same app page.
 # Result: an unsigned .ipa to install with AltStore (free Apple ID; AltStore renews the signature every week).
 on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths:
-      - 'ios/**'
-      - 'app/src/main/assets/index.html'
-      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:   # manual only: the iPhone build no longer runs automatically on push
 
 permissions:
   contents: write
