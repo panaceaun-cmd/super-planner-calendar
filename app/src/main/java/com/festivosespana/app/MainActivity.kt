@@ -676,6 +676,49 @@ class MainActivity : AppCompatActivity() {
             activity.runOnUiThread { activity.notifySoundChanged() }
         }
 
+        /** One of the melodies shipped inside the app (name = res/raw file, e.g. "spanish_vibe") as the settings melody. */
+        @JavascriptInterface
+        fun useBuiltinSound(name: String, label: String) {
+            ReminderSound.setSound(activity, "builtin", name, label)
+            activity.runOnUiThread { activity.notifySoundChanged() }
+        }
+
+        /** Alarm pop-up at once on the screen: needs "display over other apps" (before Android 10 it is not needed). */
+        @JavascriptInterface
+        fun canDrawOverApps(): Boolean = Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(activity)
+
+        /** Android 14+: "full-screen notifications" can be switched off per app; then an alarm cannot open over the lock screen. */
+        @JavascriptInterface
+        fun canFullScreenIntent(): Boolean =
+            Build.VERSION.SDK_INT < 34 ||
+                (activity.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).canUseFullScreenIntent()
+
+        @JavascriptInterface
+        fun openFullScreenSettings() {
+            activity.runOnUiThread {
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) activity.startActivity(
+                        Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:" + activity.packageName))
+                    )
+                } catch (e: Exception) { /* the settings screen is not available */ }
+            }
+        }
+
+        @JavascriptInterface
+        fun openOverlaySettings() {
+            activity.runOnUiThread {
+                try {
+                    activity.startActivity(
+                        Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + activity.packageName))
+                    )
+                } catch (e: Exception) { /* the settings screen is not available */ }
+            }
+        }
+
+        /** Seconds (0..100) over which the volume rises to the chosen level, for the melody from the settings. */
+        @JavascriptInterface
+        fun setSoundFade(sec: Int) { ReminderSound.setFade(activity, sec) }
+
         @JavascriptInterface
         fun pickSystemSound(title: String) { activity.runOnUiThread { activity.launchRingtonePicker(title) } }
 
