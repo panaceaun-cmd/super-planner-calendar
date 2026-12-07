@@ -349,6 +349,14 @@ async def main():
             b, pg = await new_page(p, {'__country': 'DE', '__region': 'sachsen', '__city': 'Wittichenau', '__placeAsked': True, '__lang': 'en'})
             check('Germany Wittichenau (Saxony): Corpus Christi 4 Jun 2026 is a day off', await pg.evaluate("holsOn('2026-06-04').some(x=>!x.obs)"))
             await b.close()
+            # 20. timer pop-up (Android source): a timer ("tmr_") opens the same full-screen window as an alarm, with the word "Timer" on top
+            kt = os.path.join(ROOT, '..', 'java', 'com', 'festivosespana', 'app')
+            ring = open(os.path.join(kt, 'AlarmRingActivity.kt'), encoding='utf-8').read(); rcv = open(os.path.join(kt, 'ReminderReceiver.kt'), encoding='utf-8').read()
+            b, pg = await new_page(p); clk = await pg.evaluate('JSON.parse(JSON.stringify(CLK_I18N))'); await b.close()
+            tmap = dict(re.findall(r'"([a-z]{2})" -> "([^"]*)"', ring.split('fun timerLabel')[1].split('}')[0])); tmap['en'] = re.search(r'else -> "([^"]*)"', ring).group(1)
+            check('timer pop-up: ring window and receiver treat "tmr_" like an alarm', 'startsWith("tmr_")' in rcv and 'startsWith("tmr_")' in ring)
+            check('timer pop-up: word "Timer" on top in all 50 languages, same as the page', len(tmap) == 50 and all(tmap.get(l) == clk[l]['clk_timer'] for l in clk), [l for l in clk if tmap.get(l) != clk[l]['clk_timer']])
+            check('timer pop-up: Kotlin braces and brackets balance', all(x.count('{') == x.count('}') and x.count('(') == x.count(')') for x in (ring, rcv)))
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)

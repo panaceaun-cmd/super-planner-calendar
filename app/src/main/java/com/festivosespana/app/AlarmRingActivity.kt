@@ -13,8 +13,64 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Pop-up shown when an alarm rings (also over the lock screen): switch off quickly or snooze 5 / 10 / 15 / 30 minutes. */
+/** Pop-up shown when an alarm or a timer rings (also over the lock screen): switch off quickly or snooze 5 / 10 / 15 / 30 minutes. A timer has the word "Timer" at the top. */
 class AlarmRingActivity : Activity() {
+    companion object {
+        /** The word "Timer" in the language of the phone (the same words as in the page, table clk_timer); shown at the top of the pop-up of a timer. */
+        fun timerLabel(): String = when (NotifActionReceiver.phoneLang()) {
+            "ar" -> "المؤقّت"
+            "az" -> "Taymer"
+            "bg" -> "Таймер"
+            "bn" -> "টাইমার"
+            "ca" -> "Temporitzador"
+            "cs" -> "Časovač"
+            "da" -> "Timer"
+            "de" -> "Timer"
+            "el" -> "Χρονομετρητής"
+            "es" -> "Temporizador"
+            "et" -> "Taimer"
+            "eu" -> "Tenporizadorea"
+            "fa" -> "تایمر"
+            "fi" -> "Ajastin"
+            "fr" -> "Minuteur"
+            "gl" -> "Temporizador"
+            "he" -> "טיימר"
+            "hi" -> "टाइमर"
+            "hr" -> "Mjerač vremena"
+            "hu" -> "Időzítő"
+            "hy" -> "Ժմչփ"
+            "id" -> "Timer"
+            "it" -> "Timer"
+            "ja" -> "タイマー"
+            "ka" -> "ტაიმერი"
+            "ko" -> "타이머"
+            "lt" -> "Laikmatis"
+            "lv" -> "Taimeris"
+            "ms" -> "Pemasa"
+            "nb" -> "Timer"
+            "nl" -> "Timer"
+            "pa" -> "ਟਾਈਮਰ"
+            "pl" -> "Minutnik"
+            "pt" -> "Temporizador"
+            "ro" -> "Temporizator"
+            "ru" -> "Таймер"
+            "sk" -> "Časovač"
+            "sl" -> "Časovnik"
+            "sq" -> "Kohëmatësi"
+            "sr" -> "Тајмер"
+            "sv" -> "Timer"
+            "sw" -> "Kipima muda"
+            "th" -> "ตัวจับเวลาถอยหลัง"
+            "tl" -> "Timer"
+            "tr" -> "Zamanlayıcı"
+            "uk" -> "Таймер"
+            "ur" -> "ٹائمر"
+            "vi" -> "Hẹn giờ"
+            "zh" -> "计时器"
+            else -> "Timer"
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
@@ -32,7 +88,9 @@ class AlarmRingActivity : Activity() {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundColor(Color.parseColor("#1b1b24")); setPadding(dp(24), dp(48), dp(24), dp(24))
         }
-        root.addView(TextView(this).apply { text = "⏰"; textSize = 56f; gravity = Gravity.CENTER })
+        val isTimer = id.startsWith("tmr_")
+        if (isTimer) root.addView(TextView(this).apply { text = timerLabel(); textSize = 22f; setTextColor(Color.parseColor("#ffb74d")); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(8)) })
+        root.addView(TextView(this).apply { text = if (isTimer) "⏲" else "⏰"; textSize = 56f; gravity = Gravity.CENTER })
         root.addView(TextView(this).apply { text = title; textSize = 28f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, dp(4)) })
         if (note.isNotBlank()) root.addView(TextView(this).apply { text = note; textSize = 18f; setTextColor(Color.parseColor("#cfcfd8")); gravity = Gravity.CENTER })
         root.addView(android.view.View(this), LinearLayout.LayoutParams(1, 0, 1f))

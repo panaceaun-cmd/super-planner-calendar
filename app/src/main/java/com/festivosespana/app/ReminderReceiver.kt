@@ -69,8 +69,9 @@ class ReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        // alarm clock: a full pop-up (switch off / snooze 5, 10, 15, 30 min), also over the lock screen; a tap on the notification opens it too
-        val isAlarm = alarmId.startsWith("alm_")
+        // alarm clock / timer: a full pop-up (switch off / snooze 5, 10, 15, 30 min), also over the lock screen; a tap on the notification opens it too
+        // a timer of the clock panel ("tmr_") gets the same pop-up as an alarm clock, with the word "Timer" at the top
+        val isAlarm = alarmId.startsWith("alm_") || alarmId.startsWith("tmr_")
         val ringIntent = if (isAlarm)
             Intent(context, AlarmRingActivity::class.java).putExtra("nid", notifId).putExtra("customId", alarmId).putExtra("title", name).putExtra("note", note)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP) else null
