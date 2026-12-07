@@ -18,9 +18,11 @@ class ReminderReceiver : BroadcastReceiver() {
         val name = intent.getStringExtra("holidayName") ?: "Recordatorio"
         val daysBefore = intent.getIntExtra("daysBefore", 0)
         val note = intent.getStringExtra("note") ?: ""
-        // "Silent mode" of a section: the page marks the alarm id with "~q" -> pop-up only, no sound, no vibration
+        // "Silent mode": the page marks the alarm id with "~q" -> pop-up only, no sound.
+        // Vibration is a separate switch: "~nv" = no vibration; a silent reminder vibrates only with "~v" (a silent one saved before the switch did not vibrate)
         val alarmId = intent.getStringExtra("customId") ?: ""
         val silent = alarmId.endsWith("~q")
+        val vibrate = if (silent) alarmId.contains("~v") else !alarmId.contains("~nv")
         // own melody of this reminder / plan / section (volume, seconds, repeats), or the one from the settings
         val cfg = ReminderSound.cfgFor(context, alarmId)
         val attempt = intent.getIntExtra("attempt", 0)
@@ -35,15 +37,15 @@ class ReminderReceiver : BroadcastReceiver() {
         // The channel itself is silent: the app plays the sound chosen in its settings (ReminderSound),
         // so the volume slider and the chosen melody apply. A channel's sound cannot be changed after
         // creation, hence a new channel id; the old one is removed.
-        val channelId = if (silent) "festivos_reminders_silent" else "festivos_reminders_v2"
+        val channelId = if (vibrate) "festivos_reminders_v2" else "festivos_reminders_silent"   // the channel decides the vibration; the sound is played by the app
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.deleteNotificationChannel("festivos_reminders")
             val channel = NotificationChannel(
-                channelId, if (silent) "Recordatorios silenciosos" else "Recordatorios", NotificationManager.IMPORTANCE_HIGH
+                channelId, if (vibrate) "Recordatorios" else "Recordatorios sin vibración", NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 setSound(null, null)
-                enableVibration(!silent)
+                enableVibration(vibrate)
             }
             nm.createNotificationChannel(channel)
         }

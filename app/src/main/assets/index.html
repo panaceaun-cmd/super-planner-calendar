@@ -1911,6 +1911,9 @@ function profOnDay(iso){
 // silent-mode checkbox text, merged into the main dictionary
 const SILENT_I18N = {"es":{"sec_silent":"Modo silencioso: solo aparece el aviso, sin sonido"},"ca":{"sec_silent":"Mode silenciós: només apareix l’avís, sense so"},"gl":{"sec_silent":"Modo silencioso: só aparece o aviso, sen son"},"eu":{"sec_silent":"Isilik modua: oharra bakarrik agertzen da, soinurik gabe"},"en":{"sec_silent":"Silent mode: only the reminder pops up, no sound"},"fr":{"sec_silent":"Mode silencieux : seule la notification s’affiche, sans son"},"de":{"sec_silent":"Lautlos: nur die Erinnerung wird angezeigt, ohne Ton"},"it":{"sec_silent":"Modalità silenziosa: compare solo il promemoria, senza suono"},"pt":{"sec_silent":"Modo silencioso: só aparece o aviso, sem som"},"ro":{"sec_silent":"Mod silențios: apare doar memento-ul, fără sunet"},"ru":{"sec_silent":"Беззвучный режим: только окно напоминания, без звука"},"uk":{"sec_silent":"Беззвучний режим: лише вікно нагадування, без звуку"},"pl":{"sec_silent":"Tryb cichy: tylko okno przypomnienia, bez dźwięku"},"nl":{"sec_silent":"Stille modus: alleen de herinnering verschijnt, zonder geluid"},"ar":{"sec_silent":"الوضع الصامت: تظهر نافذة التذكير فقط، بلا صوت"},"zh":{"sec_silent":"静音模式：只弹出提醒，不发出声音"},"hi":{"sec_silent":"मौन मोड: केवल रिमाइंडर दिखेगा, बिना आवाज़"},"ur":{"sec_silent":"خاموش موڈ: صرف یاد دہانی نظر آئے گی، آواز کے بغیر"},"bn":{"sec_silent":"নীরব মোড: শুধু রিমাইন্ডার দেখাবে, শব্দ ছাড়া"},"pa":{"sec_silent":"ਚੁੱਪ ਮੋਡ: ਸਿਰਫ਼ ਯਾਦ-ਦਹਾਨੀ ਦਿਖੇਗੀ, ਬਿਨਾਂ ਆਵਾਜ਼"},"tr":{"sec_silent":"Sessiz mod: yalnızca hatırlatma görünür, ses çalmaz"},"bg":{"sec_silent":"Безшумен режим: само прозорец с напомняне, без звук"},"cs":{"sec_silent":"Tichý režim: jen okno s připomínkou, bez zvuku"},"sk":{"sec_silent":"Tichý režim: len okno s pripomienkou, bez zvuku"},"hu":{"sec_silent":"Néma mód: csak az emlékeztető jelenik meg, hang nélkül"},"el":{"sec_silent":"Αθόρυβη λειτουργία: εμφανίζεται μόνο η υπενθύμιση, χωρίς ήχο"},"sv":{"sec_silent":"Tyst läge: bara påminnelsen visas, utan ljud"},"da":{"sec_silent":"Lydløs tilstand: kun påmindelsen vises, uden lyd"},"nb":{"sec_silent":"Lydløs modus: bare påminnelsen vises, uten lyd"},"fi":{"sec_silent":"Äänetön tila: vain muistutus näkyy, ilman ääntä"},"et":{"sec_silent":"Hääletu režiim: kuvatakse ainult meeldetuletus, ilma helita"},"lv":{"sec_silent":"Klusais režīms: parādās tikai atgādinājums, bez skaņas"},"lt":{"sec_silent":"Tylusis režimas: rodomas tik priminimas, be garso"},"sl":{"sec_silent":"Tihi način: prikaže se samo opomnik, brez zvoka"},"hr":{"sec_silent":"Tihi način: prikazuje se samo podsjetnik, bez zvuka"},"sr":{"sec_silent":"Нечујни режим: приказује се само подсетник, без звука"},"sq":{"sec_silent":"Modaliteti i heshtur: shfaqet vetëm kujtesa, pa zë"},"ka":{"sec_silent":"უხმო რეჟიმი: ჩნდება მხოლოდ შეხსენება, ხმის გარეშე"},"hy":{"sec_silent":"Անձայն ռեժիմ՝ հայտնվում է միայն հիշեցումը, առանց ձայնի"},"fa":{"sec_silent":"حالت بی‌صدا: فقط پنجره یادآوری نمایش داده می‌شود، بدون صدا"},"he":{"sec_silent":"מצב שקט: מופיעה רק התזכורת, ללא צליל"},"ja":{"sec_silent":"サイレントモード：リマインダーの表示のみ、音は鳴りません"},"ko":{"sec_silent":"무음 모드: 알림 창만 표시되고 소리는 나지 않습니다"},"vi":{"sec_silent":"Chế độ im lặng: chỉ hiện lời nhắc, không có âm thanh"},"th":{"sec_silent":"โหมดเงียบ: แสดงเฉพาะการแจ้งเตือน ไม่มีเสียง"},"id":{"sec_silent":"Mode senyap: hanya pengingat yang muncul, tanpa suara"},"ms":{"sec_silent":"Mod senyap: hanya peringatan dipaparkan, tanpa bunyi"},"tl":{"sec_silent":"Silent mode: lalabas lang ang paalala, walang tunog"},"sw":{"sec_silent":"Hali ya kimya: kikumbusho kinaonekana tu, bila sauti"},"az":{"sec_silent":"Səssiz rejim: yalnız xatırlatma görünür, səssiz"}};
 Object.keys(SILENT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, SILENT_I18N[l]); });
+// "Vibration" switch of reminders, alarms and timers
+const VIB_TR = {"ar":{"sec_vib":"الاهتزاز"},"az":{"sec_vib":"Vibrasiya"},"bg":{"sec_vib":"Вибрация"},"bn":{"sec_vib":"কম্পন"},"ca":{"sec_vib":"Vibració"},"cs":{"sec_vib":"Vibrace"},"da":{"sec_vib":"Vibration"},"de":{"sec_vib":"Vibration"},"el":{"sec_vib":"Δόνηση"},"en":{"sec_vib":"Vibration"},"es":{"sec_vib":"Vibración"},"et":{"sec_vib":"Vibreerimine"},"eu":{"sec_vib":"Dardara"},"fa":{"sec_vib":"لرزش"},"fi":{"sec_vib":"Värinä"},"fr":{"sec_vib":"Vibration"},"gl":{"sec_vib":"Vibración"},"he":{"sec_vib":"רטט"},"hi":{"sec_vib":"कंपन"},"hr":{"sec_vib":"Vibracija"},"hu":{"sec_vib":"Rezgés"},"hy":{"sec_vib":"Թրթռոց"},"id":{"sec_vib":"Getar"},"it":{"sec_vib":"Vibrazione"},"ja":{"sec_vib":"バイブレーション"},"ka":{"sec_vib":"ვიბრაცია"},"ko":{"sec_vib":"진동"},"lt":{"sec_vib":"Vibracija"},"lv":{"sec_vib":"Vibrācija"},"ms":{"sec_vib":"Getaran"},"nb":{"sec_vib":"Vibrasjon"},"nl":{"sec_vib":"Trillen"},"pa":{"sec_vib":"ਥਰਥਰਾਹਟ"},"pl":{"sec_vib":"Wibracja"},"pt":{"sec_vib":"Vibração"},"ro":{"sec_vib":"Vibrații"},"ru":{"sec_vib":"Вибрация"},"sk":{"sec_vib":"Vibrácia"},"sl":{"sec_vib":"Vibriranje"},"sq":{"sec_vib":"Dridhje"},"sr":{"sec_vib":"Вибрација"},"sv":{"sec_vib":"Vibration"},"sw":{"sec_vib":"Mtetemo"},"th":{"sec_vib":"การสั่น"},"tl":{"sec_vib":"Pag-vibrate"},"tr":{"sec_vib":"Titreşim"},"uk":{"sec_vib":"Вібрація"},"ur":{"sec_vib":"وائبریشن"},"vi":{"sec_vib":"Rung"},"zh":{"sec_vib":"振动"}};
+Object.keys(VIB_TR).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, VIB_TR[l]); });
 // "Once more" option of the repeat menu
 const AGAIN_I18N = {"ar":{"rec_again":"مرة أخرى"},"az":{"rec_again":"Bir dəfə də"},"bg":{"rec_again":"Още веднъж"},"bn":{"rec_again":"আরও একবার"},"ca":{"rec_again":"Una vegada més"},"cs":{"rec_again":"Ještě jednou"},"da":{"rec_again":"Én gang til"},"de":{"rec_again":"Noch einmal"},"el":{"rec_again":"Άλλη μία φορά"},"en":{"rec_again":"Once more"},"es":{"rec_again":"Una vez más"},"et":{"rec_again":"Veel üks kord"},"eu":{"rec_again":"Beste behin"},"fa":{"rec_again":"یک بار دیگر"},"fi":{"rec_again":"Vielä kerran"},"fr":{"rec_again":"Encore une fois"},"gl":{"rec_again":"Unha vez máis"},"he":{"rec_again":"עוד פעם אחת"},"hi":{"rec_again":"एक बार और"},"hr":{"rec_again":"Još jednom"},"hu":{"rec_again":"Még egyszer"},"hy":{"rec_again":"Եվս մեկ անգամ"},"id":{"rec_again":"Sekali lagi"},"it":{"rec_again":"Ancora una volta"},"ja":{"rec_again":"もう一度"},"ka":{"rec_again":"კიდევ ერთხელ"},"ko":{"rec_again":"한 번 더"},"lt":{"rec_again":"Dar kartą"},"lv":{"rec_again":"Vēl vienu reizi"},"ms":{"rec_again":"Sekali lagi"},"nb":{"rec_again":"Én gang til"},"nl":{"rec_again":"Nog een keer"},"pa":{"rec_again":"ਇੱਕ ਵਾਰ ਹੋਰ"},"pl":{"rec_again":"Jeszcze raz"},"pt":{"rec_again":"Mais uma vez"},"ro":{"rec_again":"Încă o dată"},"ru":{"rec_again":"Ещё один раз"},"sk":{"rec_again":"Ešte raz"},"sl":{"rec_again":"Še enkrat"},"sq":{"rec_again":"Edhe një herë"},"sr":{"rec_again":"Још једном"},"sv":{"rec_again":"En gång till"},"sw":{"rec_again":"Mara moja zaidi"},"th":{"rec_again":"อีกหนึ่งครั้ง"},"tl":{"rec_again":"Isa pang beses"},"tr":{"rec_again":"Bir kez daha"},"uk":{"rec_again":"Ще один раз"},"ur":{"rec_again":"ایک بار اور"},"vi":{"rec_again":"Thêm một lần nữa"},"zh":{"rec_again":"再来一次"}};
 Object.keys(AGAIN_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l]||{}, AGAIN_I18N[l]); });
@@ -13341,7 +13344,7 @@ function planSchedule(p){
       (p.advances || ['d0']).forEach(k=>{
         const o = advOpt(k); if(!o) return;
         [p.time || '09:00', ...xtClean(p.times2)].forEach((tm, ti)=>{
-          const id = 'plan_' + p.id + '_' + d + '_' + k + (ti ? '_t' + ti : '') + (p.silent ? '~q' : '');
+          const id = 'plan_' + p.id + '_' + d + '_' + k + (ti ? '_t' + ti : '') + idSfx(p);
           try{ AndroidBridge.scheduleCustomReminder(id, p.title, p.note || '', d, tm, 'none', o.days); p.alarmIds.push(id); }catch(e){}
         });
       });
@@ -13363,6 +13366,7 @@ function openPlanForm(existing, pre){
     <h2>${esc(t(isNew ? 'pl_new' : 'pl_btn'))}</h2>
     <label class="switch-row" style="--c:var(--rojo)">${t('sec_switch')}
       <span class="switch"><input type="checkbox" id="plAlarm"><span></span></span></label>
+    ${vibSwitchHTML('plVib', true)}
     <label class="silent-row"><input type="checkbox" id="plSilent"> <span>🔇 ${esc(t('sec_silent'))}</span></label>
     <div id="plSndHost"></div>
     ${isNew ? `<div class="field"><label for="plTpl">${esc(t('pl_tpl'))}</label><select id="plTpl"><option value="">—</option>${Object.keys(PLAN_TPL).map(k=>`<option value="${k}">${esc(t(PLAN_TPL[k].label || PLAN_TPL[k].name))}</option>`).join('')}</select></div>` : ''}
@@ -13443,7 +13447,7 @@ function openPlanForm(existing, pre){
       + '</div><p class="dur-end">Σ ' + esc(unitFmt(total, 'day')) + '</p></div>');
   }
   sndMount($('plSndHost'), st.snd, v=>{ if(v.mode === 'own') st.snd = v; else delete st.snd; });
-  $('plSilent').checked = !!st.silent; $('plAlarm').checked = st.alarm !== false; $('plTime').value = st.time || '09:00';
+  $('plSilent').checked = !!st.silent; $('plVib').checked = vibOn(st); $('plAlarm').checked = st.alarm !== false; $('plTime').value = st.time || '09:00';
   const plXt = xtClean(st.times2); xtMount($('plXtHost'), plXt, ()=> $('plTime').value, 'var(--rojo)', ()=>{});
   sheet.querySelectorAll('#plAdv input').forEach(cb=>{ cb.checked = (st.advances || ['d0']).includes(cb.value); });
   const showAlarm = ()=>{ $('plAlarmBox').style.opacity = $('plAlarm').checked ? '' : '.45'; $('plAlarmBox').style.pointerEvents = $('plAlarm').checked ? '' : 'none'; };
@@ -13496,7 +13500,7 @@ function openPlanForm(existing, pre){
   $('plSave').onclick = ()=>{
     st.ts = $('plTs').value || ''; st.te = st.ts ? ($('plTe').value || '') : '';
     st.title = ($('plTitle').value.trim()) || (tpl && PLAN_TPL[tpl] && !PLAN_TPL[tpl].noTitle ? t(PLAN_TPL[tpl].name) : t('pl_btn'));
-    st.note = $('plNote').value.trim(); st.silent = $('plSilent').checked; st.alarm = $('plAlarm').checked; st.time = $('plTime').value || '09:00'; st.times2 = plXt.slice();
+    st.note = $('plNote').value.trim(); st.silent = $('plSilent').checked; st.vib = $('plVib').checked; st.alarm = $('plAlarm').checked; st.time = $('plTime').value || '09:00'; st.times2 = plXt.slice();
     st.advances = Array.from(sheet.querySelectorAll('#plAdv input:checked')).map(c=>c.value); if(!st.advances.length) st.advances = ['d0'];
     if(st.every > 0){ st.every = Math.max(st.every, len()); if(!st.until) st.until = addMonthsISO(st.end, 3); } else { st.every = 0; st.until = ''; }
     if(isNew){
@@ -13509,7 +13513,7 @@ function openPlanForm(existing, pre){
       if(T && T.extra){
         st.gid = st.id;
         T.extra.forEach((x, i)=>{ const s0 = addDays(st.start, x.off);
-          plans.push({id:st.id+'_'+i, title:t(x.name), note:'', ts:st.ts, te:st.te, silent:st.silent, snd:st.snd, alarm:st.alarm, time:st.time, times2:st.times2.slice(), advances:st.advances.slice(), start:s0, end:addDays(s0, x.len - 1), color:x.color, lane:x.lane, every:st.every, until:st.until, gid:st.id}); });
+          plans.push({id:st.id+'_'+i, title:t(x.name), note:'', ts:st.ts, te:st.te, silent:st.silent, vib:st.vib, snd:st.snd, alarm:st.alarm, time:st.time, times2:st.times2.slice(), advances:st.advances.slice(), start:s0, end:addDays(s0, x.len - 1), color:x.color, lane:x.lane, every:st.every, until:st.until, gid:st.id}); });
       }
     } else {
       const i = plans.findIndex(p=>p.id === st.id); if(i >= 0) plans[i] = st;
@@ -13711,7 +13715,7 @@ function cleanRem(r){
   if(o.recurrence === 'ndays') o.every = Math.max(1, Math.min(365, +r.every || 1));
   if(/^#[0-9a-f]{6}$/i.test(r.color||'')) o.color = r.color;
   if(+r.duration > 0 && +r.duration <= 1440) o.duration = +r.duration | 0;
-  if(r.silent) o.silent = true; if(r.alarm === false) o.alarm = false;
+  if(r.silent) o.silent = true; if(r.vib !== undefined) o.vib = !!r.vib; if(r.alarm === false) o.alarm = false;
   return o;
 }
 function cleanPlan(p){
@@ -13720,7 +13724,7 @@ function cleanPlan(p){
     color:/^#[0-9a-f]{6}$/i.test(p.color||'') ? p.color : '#1e88e5', lane:(p.lane|0) === 1 ? 1 : 0, every:Math.max(0, Math.min(366, +p.every|0)),
     until:SY_D.test(p.until||'') ? p.until : '', gid:SY_ID.test(String(p.gid||'')) ? String(p.gid) : '', ts:SY_T.test(p.ts||'') ? p.ts : '', te:SY_T.test(p.te||'') ? p.te : '',
     time:SY_T.test(p.time||'') ? p.time : '09:00', advances:syAdv(p.advances), alarmIds:[]};
-  if(p.silent) o.silent = true; if(p.alarm === false) o.alarm = false;
+  if(p.silent) o.silent = true; if(p.vib !== undefined) o.vib = !!p.vib; if(p.alarm === false) o.alarm = false;
   return o;
 }
 function syncBuild(){
@@ -14671,7 +14675,7 @@ function cycForecast(c, minFuture){
   return {st, out};
 }
 function cycStrip(id, title, s, e, color, lane, y, gid, alarm){
-  return {id, title, note:y.note || '', ts:'', te:'', silent:!!y.silent, snd:y.snd, alarm:!!alarm, time:y.time, advances:alarm ? y.adv.slice() : [], start:s, end:e, color, lane, every:0, until:'', gid, cyc:1};
+  return {id, title, note:y.note || '', ts:'', te:'', silent:!!y.silent, vib:y.vib, snd:y.snd, alarm:!!alarm, time:y.time, advances:alarm ? y.adv.slice() : [], start:s, end:e, color, lane, every:0, until:'', gid, cyc:1};
 }
 function cycSync(){
   const drop = (arr, cancel)=>{ for(let i=arr.length-1; i>=0; i--) if(arr[i].cyc){ try{ cancel(arr[i]); }catch(e){} arr.splice(i, 1); } };
@@ -14687,7 +14691,7 @@ function cycSync(){
       plans.push(cycStrip(gid, t('m_period'), f.s, f.e, color, lane, y, gid, false));
       if(y.fert !== false) plans.push(cycStrip(gid+'_0', t('m_fertile'), f.f1, f.f2, CYC_PUR, 1-lane, y, gid, false));
       if(f.s >= todayISO){
-        const r = {id:'rem_cyc_'+f.s, title:'🩸 '+t('m_period'), note:y.note || t('cal_t_cycle'), date:f.s, time:y.time, color, recurrence:'none', advances:y.adv.slice(), type:'recordatorio', cyc:1, alarm:y.alarm !== false, silent:!!y.silent, snd:y.snd};
+        const r = {id:'rem_cyc_'+f.s, title:'🩸 '+t('m_period'), note:y.note || t('cal_t_cycle'), date:f.s, time:y.time, color, recurrence:'none', advances:y.adv.slice(), type:'recordatorio', cyc:1, alarm:y.alarm !== false, silent:!!y.silent, vib:y.vib, snd:y.snd};
         reminders.push(r); try{ scheduleAllAdvances(r); }catch(e){}
       }
     });
@@ -14701,7 +14705,7 @@ function cycRel(iso){ const d = dnum(iso) - dnum(todayISO); try{ return new Intl
 function cycFmt(iso){ return fdate(new Date(iso+'T00:00:00'), {weekday:'short', day:'numeric', month:'long', year:'numeric'}); }
 // first run (asks for the last period) and settings
 function cycSetup(c, done){
-  const y = c.cyc, isNew = !y, v = y || {last:'', per:5, len:28, adv:['d2','d1'], time:'09:00', color:'#e53935', fert:true, alarm:true, silent:false, note:'', lane:0};
+  const y = c.cyc, isNew = !y, v = y || {last:'', per:5, len:28, adv:['d2','d1'], time:'09:00', color:'#e53935', fert:true, alarm:true, silent:false, vib:true, note:'', lane:0};
   let html = cycHead('🩸 '+t('cal_t_cycle'), 'cyXX');
   if(isNew) html += '<label>'+esc(t('cy_last'))+'</label><input type="date" id="cyL" max="'+todayISO+'" value="'+(v.last||'')+'">';
   html += '<label>'+esc(t('cy_per'))+'</label><input type="number" id="cyP" min="1" max="15" inputmode="numeric" value="'+v.per+'">'
@@ -14711,6 +14715,7 @@ function cycSetup(c, done){
     + '<div class="shsw" id="cyC">'+REM_COLORS.map(k=>'<button type="button" class="sw'+(k===v.color?' sel':'')+'" data-c="'+k+'" style="background:'+k+'"></button>').join('')+'</div>'
     + '<label class="shck"><input type="checkbox" id="cyF"'+(v.fert!==false?' checked':'')+'> '+esc(t('m_fertile'))+'</label>'
     + '<label class="switch-row" style="--c:var(--rojo)">'+esc(t('sec_switch'))+'<span class="switch"><input type="checkbox" id="cyAl"'+(v.alarm!==false?' checked':'')+'><span></span></span></label>'
+    + vibSwitchHTML('cyVib', vibOn(v))
     + '<label class="silent-row"><input type="checkbox" id="cySil"'+(v.silent?' checked':'')+'> <span>🔇 '+esc(t('sec_silent'))+'</span></label><div id="cySnd"></div>'
     + '<label>'+esc(t('pl_lane'))+'</label><div class="type-row" id="cyLane"><button type="button" data-l="0" class="'+(v.lane!==1?'on':'')+'">'+esc(t('pl_top'))+'</button><button type="button" data-l="1" class="'+(v.lane===1?'on':'')+'">'+esc(t('pl_bot'))+'</button></div>'
     + '<label>'+esc(t('f_note'))+'</label><textarea id="cyNote" rows="2" maxlength="300">'+esc(v.note||'')+'</textarea>'
@@ -14728,7 +14733,7 @@ function cycSetup(c, done){
     if(!ok()) return;
     const per = Math.min(15, Math.max(1, Math.round(+o.querySelector('#cyP').value))), len = Math.min(45, Math.max(20, Math.round(+o.querySelector('#cyN').value)));
     const adv = [...o.querySelectorAll('#cyA input:checked')].map(i=>i.dataset.k), time = o.querySelector('#cyT').value || '09:00', fert = o.querySelector('#cyF').checked;
-    const ex = {alarm:o.querySelector('#cyAl').checked, silent:o.querySelector('#cySil').checked, note:o.querySelector('#cyNote').value.trim(), lane, snd};
+    const ex = {alarm:o.querySelector('#cyAl').checked, silent:o.querySelector('#cySil').checked, vib:o.querySelector('#cyVib').checked, note:o.querySelector('#cyNote').value.trim(), lane, snd};
     if(isNew){ const last = o.querySelector('#cyL').value; c.cyc = Object.assign({per, len, adv, time, color, fert, hist:[{s:last, e:addDays(last, per-1)}], on:true}, ex); }
     else Object.assign(c.cyc, {per, len, adv, time, color, fert}, ex);
     c.mu = c.upd = calNow(); calSave(); calDlgClose(); cycSync(); if(done) done();
@@ -14862,7 +14867,7 @@ function scheduleAllAdvances(r){
     const opt = advOpt(k);
     if(!opt) return;
     const wd = remDays(r);
-    const sx = r.silent ? '~q' : '';
+    const sx = idSfx(r);
     // main time + extra times (ids of the extra ones carry _t1, _t2 ...)
     [r.time||'09:00', ...xtClean(r.times2)].forEach((tm, ti)=>{
       const tx = ti ? '_t' + ti : '';
@@ -14879,7 +14884,7 @@ function cancelAllAdvances(r){
   sndPush(r.id + '_', null);
   if(!window.AndroidBridge || !AndroidBridge.cancelCustomReminder) return;
   ADVANCE_OPTIONS.forEach(o=>{
-    ['', '~q'].forEach(sx=>{
+    ID_SFXS.forEach(sx=>{
       for(let ti=0; ti<=(prefs.__xtMax || 0); ti++){
         const tx = ti ? '_t' + ti : '';
         AndroidBridge.cancelCustomReminder(r.id+'_'+o.k+tx+sx);
@@ -14906,6 +14911,7 @@ function openReminderForm(existing, prefill, back){
     ${r._again ? `<div style="margin:-4px 0 10px;padding:8px 12px;border-radius:10px;background:#fff59d;color:#000;font-weight:800;text-align:center">➕ ${esc(t('rec_again'))} · #${r._again}</div>` : ''}
     <label class="switch-row" style="--c:var(--rojo)">${t('sec_switch')}
       <span class="switch"><input type="checkbox" id="fAlarm"><span></span></span></label>
+    ${vibSwitchHTML('fVib', true)}
     <label class="silent-row"><input type="checkbox" id="fSilent"> <span>🔇 ${esc(t('sec_silent'))}</span></label>
     <div id="fSndHost"></div>
     <div class="field"><label>${t('f_type')}</label>
@@ -14981,7 +14987,7 @@ function openReminderForm(existing, prefill, back){
   document.getElementById('fEvery').value = r.every || 3;
   { const rs = document.getElementById('fRecurrence'), er = document.getElementById('fEveryRow'), sh = ()=>{ er.hidden = rs.value !== 'ndays'; }; rs.addEventListener('change', sh); sh(); }
   if(!existing){ try{ tplInit(); }catch(e){} }
-  document.getElementById('fSilent').checked = !!r.silent;
+  document.getElementById('fSilent').checked = !!r.silent; document.getElementById('fVib').checked = vibOn(r);
   let fSnd = r.snd && r.snd.mode === 'own' ? r.snd : null;
   sndMount(document.getElementById('fSndHost'), fSnd, v=>{ fSnd = v.mode === 'own' ? v : null; });
   document.getElementById('fAlarm').checked = r.alarm !== false;
@@ -15104,6 +15110,7 @@ function openReminderForm(existing, prefill, back){
       advances: advances.length ? advances : ['d0'], type: selType,
       color: selColor, duration: remDurVal(),
       silent: document.getElementById('fSilent').checked,
+      vib: document.getElementById('fVib').checked,
       alarm: document.getElementById('fAlarm').checked,
     };
     if(fSnd) saved.snd = fSnd;
@@ -15125,7 +15132,7 @@ function openReminderForm(existing, prefill, back){
     if(again){
       const b = remFormBack; remFormBack = null;
       openReminderForm(null, {id:'rem_'+Date.now(), title:saved.title, note:saved.note, date:saved.date, time:saved.time,
-        recurrence:'again', advances:saved.advances.slice(), type:saved.type, color:saved.color, duration:saved.duration, silent:saved.silent, alarm:saved.alarm, snd:saved.snd, times2:saved.times2 ? saved.times2.slice() : undefined, _again:(r._again || 1) + 1}, b);
+        recurrence:'again', advances:saved.advances.slice(), type:saved.type, color:saved.color, duration:saved.duration, silent:saved.silent, vib:saved.vib, alarm:saved.alarm, snd:saved.snd, times2:saved.times2 ? saved.times2.slice() : undefined, _again:(r._again || 1) + 1}, b);
       sheet.scrollTop = 0;
     }
     else if(remFormBack){ const b = remFormBack; remFormBack = null; b(); } else closeSheet();
@@ -15574,6 +15581,12 @@ const SECTIONS = [
 const SEC_DEFAULT = {on:true, time:'09:00', days:1, same:true, sundays:false, silent:false};
 // silent reminders carry this marker at the end of their id (read by the Android, iPhone and Windows apps)
 const SILENT_MARK = '~q';
+// Vibration (read by the Android app from the end of the id): a reminder vibrates unless its id carries "~nv"; a silent reminder (no sound) carries
+// "~v" when it vibrates. A silent reminder saved before this switch existed never vibrated: it keeps that until the switch is set (vib undefined).
+const vibOn = o=> o && o.vib !== undefined ? !!o.vib : !(o && o.silent);
+const idSfx = o=> (o && o.silent) ? (vibOn(o) ? '~v' : '') + SILENT_MARK : (vibOn(o) ? '' : '~nv');
+const ID_SFXS = ['', '~q', '~nv', '~v~q'];                                   // every ending an id can have (to cancel them all)
+const vibSwitchHTML = (id, on, color)=> '<label class="switch-row" style="--c:' + (color || 'var(--rojo)') + '">' + esc(t('sec_vib')) + '<span class="switch"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span></span></span></label>';
 const bellOf = st=> st.silent ? '🔇' : '🔔';
 // days before the holiday at which the section reminds (0 = the day itself); same choices as in a reminder
 const SEC_ADV_DAYS = [0, 1, 2, 3, 7, 30];
@@ -15723,6 +15736,7 @@ function alarmTexts(sec, it, adv){
 // Own settings of one reminder (set with its pencil): {on, time, adv:[days], silent, snd, title, note}; what is not set follows the section
 function itemOv(sec, key){ const o = (prefs.__itemSet || {})[sec + '|' + key]; return o && typeof o === 'object' ? o : {}; }
 function itemOn(sec, it){ const o = itemOv(sec, it.key); return o.on !== undefined ? !!o.on : getSec(sec).on; }
+function itemVib(sec, it){ const o = itemOv(sec, it.key); return o.vib !== undefined ? !!o.vib : getSec(sec).vib; }   // undefined = the old default (follows silent)
 function itemSilent(sec, it){ const o = itemOv(sec, it.key); return o.silent !== undefined ? !!o.silent : getSec(sec).silent; }
 function plannedAlarms(sec){
   // every alarm the section wants: {id, title, note, date, time, recurrence, adv}
@@ -15733,7 +15747,7 @@ function plannedAlarms(sec){
     const ov = itemOv(sec, it.key), ia = Array.isArray(ov.adv) ? ov.adv.map(Number).filter(n=> SEC_ADV_DAYS.includes(n)).sort((a, b)=> b - a) : advs, sil = itemSilent(sec, it);
     const tms = [ov.time || st.time, ...xtClean(ov.times2 !== undefined ? ov.times2 : st.times2)];
     ia.forEach(adv=>{ const tx = alarmTexts(sec, it, adv);
-      tms.forEach((tm, ti)=> out.push({id:secAlarmId(sec, it.key, adv===0?'s':'b'+adv) + (ti ? '_t' + ti : ''), title: ov.title ? (it.emoji || '') + ' ' + ov.title : tx.title, note: ov.note || tx.note, date:it.date, time: tm, recurrence:it.recurrence, adv, silent: sil})); });
+      tms.forEach((tm, ti)=> out.push({id:secAlarmId(sec, it.key, adv===0?'s':'b'+adv) + (ti ? '_t' + ti : ''), title: ov.title ? (it.emoji || '') + ' ' + ov.title : tx.title, note: ov.note || tx.note, date:it.date, time: tm, recurrence:it.recurrence, adv, silent: sil, vib: itemVib(sec, it)})); });
   });
   if(st.on && sec==='super' && st.sundays){
     const sun = nextSundayISO();
@@ -15744,7 +15758,8 @@ function plannedAlarms(sec){
   const trig = a=>{ const d = new Date(a.date+'T00:00:00'); d.setDate(d.getDate()-a.adv); return isoOf(d); };
   out.sort((a,b)=> (a.recurrence==='weekly'?-1:0) - (b.recurrence==='weekly'?-1:0) || trig(a).localeCompare(trig(b)));
   if(st.silent) out.forEach(a=>{ if(a.silent === undefined) a.silent = true; });
-  out.forEach(a=>{ if(a.silent) a.id += SILENT_MARK; });
+  if(st.vib !== undefined) out.forEach(a=>{ if(a.vib === undefined) a.vib = st.vib; });
+  out.forEach(a=>{ a.id += idSfx(a); });
   return out.slice(0, sec==='intl' ? 60 : MAX_ALARMS_PER_SECTION);
 }
 function syncSection(sec){
@@ -15928,6 +15943,7 @@ function openSectionSheet(sec){
     <div class="sec-head${sec==='super'?' black':''}" style="--c:${s.color}"><div class="sq"></div><h2>${s.emoji} ${s.title}</h2></div>
     <label class="switch-row" style="--c:${s.color}">${t('sec_switch')}
       <span class="switch"><input type="checkbox" id="secOn" ${st.on?'checked':''}><span></span></span></label>
+    ${vibSwitchHTML('secVib', vibOn(st), s.color)}
     <label class="silent-row"><input type="checkbox" id="secSilent" ${st.silent?'checked':''}> <span>🔇 ${esc(t('sec_silent'))}</span></label>
     <div id="secSndHost"></div>
     <div class="alarm ${st.on?'':'disabled'}" id="alarmBox" style="--c:${s.color}">
@@ -15963,6 +15979,7 @@ function openSectionSheet(sec){
   document.getElementById('secOn').onchange = e=>{ setSec(sec,{on:e.target.checked}); refresh(true); };
   document.getElementById('secAdv').onchange = ()=>{ setSec(sec,{adv: [...document.querySelectorAll('#secAdv input:checked')].map(c=>+c.value)}); refresh(true); };
   document.getElementById('secSilent').onchange = e=>{ setSec(sec,{silent:e.target.checked}); refresh(true); };
+  document.getElementById('secVib').onchange = e=>{ setSec(sec,{vib:e.target.checked}); refresh(true); };
   const sun = document.getElementById('secSun'); if(sun) sun.onchange = e=>{ setSec(sec,{sundays:e.target.checked}); refresh(true); };
   document.getElementById('alarmSum').textContent = bellOf(st)+' ' + secSummary(st);
   renderSecList(sec);
@@ -16043,7 +16060,7 @@ function editItem(sec, it, back){
     // contact / synced birthday: it becomes an own birthday reminder (all fields can be changed, it can be deleted) and the contact entry is hidden
     const b = it.b, st = getSec('cumple'), pd = n=> String(n).padStart(2, '0'), ak = Object.fromEntries(ADVANCE_OPTIONS.map(o=> [o.days, o.k]));
     openReminderForm(null, {id:'rem_' + Date.now(), title:t('bday_name', {name:b.name}), note:'', date:((b.year && b.year > 1900) ? b.year : +todayISO.slice(0, 4)) + '-' + pd(b.month) + '-' + pd(b.day),
-      time:st.time, recurrence:'yearly', advances:st.adv.map(n=> ak[n]).filter(Boolean).length ? st.adv.map(n=> ak[n]).filter(Boolean) : ['d0'], type:'cumpleanos', silent:!!st.silent, snd:st.snd || undefined, fromBday:bdayKey(b)}, back);
+      time:st.time, recurrence:'yearly', advances:st.adv.map(n=> ak[n]).filter(Boolean).length ? st.adv.map(n=> ak[n]).filter(Boolean) : ['d0'], type:'cumpleanos', silent:!!st.silent, vib:st.vib, snd:st.snd || undefined, fromBday:bdayKey(b)}, back);
     return;
   }
   openItemEdit(sec, it, back);
@@ -16051,7 +16068,7 @@ function editItem(sec, it, back){
 function openItemEdit(sec, it, back){
   const s = secDef(sec), st = getSec(sec), key = sec + '|' + it.key, ov = Object.assign({}, itemOv(sec, it.key));
   const cur = {on: ov.on !== undefined ? !!ov.on : st.on, time: ov.time || st.time, adv: Array.isArray(ov.adv) ? ov.adv.map(Number).filter(n=> SEC_ADV_DAYS.includes(n)) : st.adv.slice(),
-    silent: ov.silent !== undefined ? !!ov.silent : st.silent, snd: ov.snd || null, title: ov.title || '', note: ov.note || '',
+    silent: ov.silent !== undefined ? !!ov.silent : st.silent, vib: vibOn({silent: ov.silent !== undefined ? !!ov.silent : st.silent, vib: ov.vib !== undefined ? ov.vib : st.vib}), snd: ov.snd || null, title: ov.title || '', note: ov.note || '',
     times2: xtClean(ov.times2 !== undefined ? ov.times2 : st.times2)};
   const d = new Date(it.date + 'T00:00:00'), hours = Array.from({length:24}, (_, i)=> String(i).padStart(2, '0')), mins = Array.from({length:60}, (_, i)=> String(i).padStart(2, '0'));
   const sheet = document.getElementById('sheet');
@@ -16059,6 +16076,7 @@ function openItemEdit(sec, it, back){
     <div class="sec-head${sec==='super'?' black':''}" style="--c:${s.color}"><div class="sq"></div><h2>${it.emoji || s.emoji} ${esc(it.name)}</h2></div>
     <p style="margin:0 0 8px;color:var(--muted);font-size:.85rem">${esc(fdate(d, {weekday:'long', day:'numeric', month:'long'}))}</p>
     <label class="switch-row" style="--c:${s.color}">${esc(t('ie_on'))}<span class="switch"><input type="checkbox" id="ieOn" ${cur.on ? 'checked' : ''}><span></span></span></label>
+    ${vibSwitchHTML('ieVib', cur.vib, s.color)}
     <label class="silent-row"><input type="checkbox" id="ieSilent" ${cur.silent ? 'checked' : ''}> <span>🔇 ${esc(t('sec_silent'))}</span></label>
     <div id="ieSndHost"></div>
     <div class="field"><label for="ieTitle">${esc(t('f_title'))}</label><input type="text" id="ieTitle" maxlength="120"></div>
@@ -16094,6 +16112,7 @@ function openItemEdit(sec, it, back){
     const on = document.getElementById('ieOn').checked, silent = document.getElementById('ieSilent').checked;
     if(on !== st.on) o.on = on;
     if(silent !== !!st.silent) o.silent = silent;
+    { const vib = document.getElementById('ieVib').checked; if(vib !== vibOn({silent, vib: st.vib})) o.vib = vib; }
     if(cur.time !== st.time) o.time = cur.time;
     if(cur.times2.join(',') !== xtClean(st.times2).join(',')) o.times2 = cur.times2.slice();
     if(adv.join(',') !== sa.join(',')) o.adv = adv;
@@ -16269,7 +16288,7 @@ function sndNorm(s){
     dur: +s.dur ? sndNum(s.dur, 1, 300, 0) : 0, rep: sndNum(s.rep, 1, 100, 1), gap: sndNum(s.gap, 1, 100, 5), fade: sndNum(s.fade, 0, 100, 0)};
 }
 // melodies shipped inside the app (files res/raw/<id>.ogg); the first entry of the list is the old standard beep
-const SND_BUILTIN = [['spanish_vibe','Spanish vibe'],['sporty_vibe','Sporty vibe'],['winning_vibe','Winning vibe'],['successful_vibe','A successful vibe'],['promising_vibe','Promising vibe']];
+const SND_BUILTIN = [['spanish_vibe','Paradise vibes'],['sporty_vibe','Sporty vibe'],['winning_vibe','Winning vibe'],['successful_vibe','A successful vibe'],['promising_vibe','Promising vibe']];
 // tells the Android app which melody the alarms with this id prefix use (empty = the settings melody)
 function sndPush(prefix, snd){
   try{ const B = window.AndroidBridge; if(B && B.setItemSound) B.setItemSound(prefix, snd && snd.mode === 'own' ? JSON.stringify(sndNorm(snd)) : ''); }catch(e){}
@@ -16305,7 +16324,7 @@ function sndBind(p, o){
   $('Open').parentNode.querySelectorAll('[data-i18n]').forEach(e=> e.textContent = t(e.dataset.i18n));
   let v = o.val;
   { const sel = $('Built'); sel.innerHTML = '<option value="__none" hidden disabled></option><option value="">' + esc(t('snd_default')) + '</option>' + SND_BUILTIN.map(b=> '<option value="' + b[0] + '">' + esc(b[1]) + '</option>').join(''); }
-  const nm = ()=> (v.kind === 'default' || !v.name) ? t('snd_default') : v.name;
+  const nm = ()=>{ if(v.kind === 'builtin'){ const b = SND_BUILTIN.find(x=> x[0] === v.uri); if(b) return b[1]; } return (v.kind === 'default' || !v.name) ? t('snd_default') : v.name; };   // built-in melodies show their current name
   const paint = ()=>{
     const follow = item && v.mode !== 'own';
     $('Lab').textContent = '· ' + (follow ? t('sm_follow') : nm());
@@ -16380,13 +16399,13 @@ function sndPreview(v){ try{ const B = window.AndroidBridge; if(B && B.previewIt
 // a new own melody starts from the settings values (volume, seconds, repeats)
 function SND_G_ITEM(){ return {kind:'default', uri:'', name:'', vol:SND_G.volume, dur:SND_G.dur, rep:SND_G.rep, gap:SND_G.gap, fade:SND_G.fade || 0}; }
 // builds the menu into a form: host = empty element, snd = saved value of the item (or undefined), onChange gets the new value
-// opts.alarm: an alarm without its own melody plays "Spanish vibe" for 60 s, repeated every 10 minutes (the same default as in the app)
+// opts.alarm: an alarm without its own melody plays "Paradise vibes" (file spanish_vibe) for 60 s, repeated every 10 minutes (the same default as in the app)
 function sndMount(host, snd, onChange, opts){
   if(!host) return;
   const p = 'm' + Math.random().toString(36).slice(2, 7), alarm = !!(opts && opts.alarm);
   host.innerHTML = sndHTML(p, true);
   const val = snd && snd.mode === 'own' ? sndNorm(snd)
-    : alarm ? sndNorm({mode:'own', kind:'builtin', uri:'spanish_vibe', name:'Spanish vibe', vol:SND_G.volume, dur:60, rep:100, gap:10, fade:0})
+    : alarm ? sndNorm({mode:'own', kind:'builtin', uri:'spanish_vibe', name:'Paradise vibes', vol:SND_G.volume, dur:60, rep:100, gap:10, fade:0})
     : Object.assign(sndNorm(SND_G_ITEM()), {mode:'default'});
   sndBind(p, {item:true, val, onChange, alarm});
 }
@@ -16670,8 +16689,7 @@ function clkIso(d){ return d.getFullYear() + '-' + clkP2(d.getMonth() + 1) + '-'
 // ---------- alarms ----------
 function almCancel(a){
   const B = clkB(); if(!B || !B.cancelCustomReminder) return;
-  for(let d = 0; d < 7; d++) B.cancelCustomReminder('alm_' + a.id + '_w' + d);
-  B.cancelCustomReminder('alm_' + a.id);
+  ID_SFXS.forEach(sx=>{ for(let d = 0; d < 7; d++) B.cancelCustomReminder('alm_' + a.id + '_w' + d + sx); B.cancelCustomReminder('alm_' + a.id + sx); });
 }
 function almOnceDate(a){                                             // today if the time is still ahead, otherwise tomorrow
   const now = new Date(), [h, m] = a.time.split(':').map(Number), d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
@@ -16681,9 +16699,9 @@ function almOnceDate(a){                                             // today if
 function almSchedule(a){
   almCancel(a); sndPush('alm_' + a.id, a.snd);
   const B = clkB(); if(!B || !B.scheduleCustomReminder || !a.on) return;
-  const title = a.label || t('clk_alarm');
-  if(a.days && a.days.length) a.days.forEach(d=> B.scheduleCustomReminder('alm_' + a.id + '_w' + d, title, '', firstOnOrAfter(clkIso(new Date()), d), a.time, 'weekly', 0));
-  else { a.date = almOnceDate(a); B.scheduleCustomReminder('alm_' + a.id, title, '', a.date, a.time, 'none', 0); }
+  const title = a.label || t('clk_alarm'), sx = idSfx(a);
+  if(a.days && a.days.length) a.days.forEach(d=> B.scheduleCustomReminder('alm_' + a.id + '_w' + d + sx, title, '', firstOnOrAfter(clkIso(new Date()), d), a.time, 'weekly', 0));
+  else { a.date = almOnceDate(a); B.scheduleCustomReminder('alm_' + a.id + sx, title, '', a.date, a.time, 'none', 0); }
 }
 function almExpire(){                                                // a one-time alarm that has rung switches itself off
   const now = new Date(); let ch = false;
@@ -16706,16 +16724,17 @@ function almDaysLabel(a){
 // ---------- timers ----------
 function tmrCancel(tm){
   const B = clkB(); if(!B) return;
-  try{ if(B.cancelCustomReminder) B.cancelCustomReminder('tmr_' + tm.id); }catch(e){}
+  try{ if(B.cancelCustomReminder) ID_SFXS.forEach(sx=> B.cancelCustomReminder('tmr_' + tm.id + sx)); }catch(e){}
 }
 function tmrSchedule(tm){
   tmrCancel(tm); sndPush('tmr_' + tm.id, tm.snd);
   const B = clkB(); if(!B || !tm.endAt) return;
   const title = tm.label || t('clk_timer');
-  if(B.scheduleTimerAt) B.scheduleTimerAt('tmr_' + tm.id, title, t('clk_done'), String(tm.endAt));
+  const sx = idSfx(tm);
+  if(B.scheduleTimerAt) B.scheduleTimerAt('tmr_' + tm.id + sx, title, t('clk_done'), String(tm.endAt));
   else if(B.scheduleCustomReminder){                                  // older app build: minute precision, never early
     const d = new Date(tm.endAt + 59000);
-    B.scheduleCustomReminder('tmr_' + tm.id, title, t('clk_done'), clkIso(d), clkP2(d.getHours()) + ':' + clkP2(d.getMinutes()), 'none', 0);
+    B.scheduleCustomReminder('tmr_' + tm.id + sx, title, t('clk_done'), clkIso(d), clkP2(d.getHours()) + ':' + clkP2(d.getMinutes()), 'none', 0);
   }
 }
 const tmrLeft = tm=> tm.endAt ? Math.max(0, Math.ceil((tm.endAt - Date.now()) / 1000)) : tm.left;
@@ -16760,7 +16779,7 @@ function clkTick(){
       if(!a.on || a.time !== clkP2(now.getHours()) + ':' + clkP2(now.getMinutes())) return;
       if(a.days && a.days.length ? !a.days.includes(now.getDay()) : false) return;
       if(!(a.days && a.days.length)){ a.on = false; clkSave(); redraw = true; }
-      clkRing('⏰', a.label || t('clk_alarm'), a.time, true, true);
+      clkRing('⏰', a.label || t('clk_alarm'), a.time, !a.silent, true);
     });
     if(almExpire()) redraw = true;
   }
@@ -16771,7 +16790,7 @@ function clkTick(){
     if(tm.repeat){ tm.endAt += Math.ceil((late + 1) / per) * per; tmrSchedule(tm); }
     else { tm.endAt = 0; tm.left = tm.total; }
     clkSave(); redraw = true;
-    if(late < 8000) clkRing('⏲', tm.label || t('clk_timer'), t('clk_done'), !nat);
+    if(late < 8000) clkRing('⏲', tm.label || t('clk_timer'), t('clk_done'), !nat && !tm.silent);
   });
   const ov = document.getElementById('clkOv');
   if(ov && !ov.hidden && CLK_VIEW === 'list'){
@@ -16842,6 +16861,7 @@ function clkAlarmForm(ex){
   body.innerHTML = '<div class="clkform"><h3>' + esc(ex ? t('clk_alarm') : t('clk_new_alarm')) + '</h3>' + clkWheelsHTML(false)
     + '<label class="l">' + esc(t('clk_label')) + '</label><input type="text" id="cfLab" maxlength="60" placeholder="' + esc(t('clk_label_ph')) + '" value="' + esc(a.label) + '">'
     + '<label class="l">' + esc(t('f_rec')) + '</label><div class="wdays" id="cfDays">' + WD_ORDER.map((d, i)=> '<button type="button" data-d="' + d + '" aria-pressed="false" aria-label="' + esc(WEEKDAYS_ES[d]) + '">' + esc(WD_SHORT[i]) + '</button>').join('') + '</div><p class="wdays-sum" id="cfSum"></p>'
+    + vibSwitchHTML('cfVib', vibOn(a)) + '<label class="silent-row"><input type="checkbox" id="cfSil"' + (a.silent ? ' checked' : '') + '> <span>🔇 ' + esc(t('sec_silent')) + '</span></label>'
     + '<div id="cfSnd" style="margin-top:10px"></div>'
     + '<div class="brow"><button type="button" id="cfCancel">' + esc(t('cal_cancel')) + '</button>' + (ex ? '<button type="button" class="dng" id="cfDel">🗑</button>' : '') + '<button type="button" class="pri" id="cfSave">' + esc(t('cal_save')) + '</button></div></div>';
   const [h0, m0] = a.time.split(':').map(Number);
@@ -16858,7 +16878,7 @@ function clkAlarmForm(ex){
   body.querySelector('#cfCancel').onclick = back;
   if(ex) body.querySelector('#cfDel').onclick = ()=> calAsk(t('clk_del_q'), ()=>{ almCancel(ex); CLK.alarms = CLK.alarms.filter(x=>x.id !== ex.id); clkSave(); back(); });
   body.querySelector('#cfSave').onclick = ()=>{
-    a.label = body.querySelector('#cfLab').value.trim(); a.days = WD_ORDER.filter(d=>days.has(d)); a.snd = snd; a.on = true; a.date = '';
+    a.label = body.querySelector('#cfLab').value.trim(); a.days = WD_ORDER.filter(d=>days.has(d)); a.snd = snd; a.silent = body.querySelector('#cfSil').checked; a.vib = body.querySelector('#cfVib').checked; a.on = true; a.date = '';
     const i = CLK.alarms.findIndex(x=>x.id === a.id); if(i >= 0) CLK.alarms[i] = a; else CLK.alarms.push(a);
     almSchedule(a); clkSave(); back();
   };
@@ -16881,6 +16901,7 @@ function clkTimerForm(ex){
   body.innerHTML = '<div class="clkform"><h3>' + esc(ex ? t('clk_timer') : t('clk_new_timer')) + '</h3>' + clkWheelsHTML(true)
     + '<label class="l">' + esc(t('clk_label')) + '</label><input type="text" id="cfLab" maxlength="60" placeholder="' + esc(t('clk_label_ph')) + '" value="' + esc(tm.label) + '">'
     + '<label class="silent-row" style="margin-top:12px"><input type="checkbox" id="cfRep" ' + (tm.repeat ? 'checked' : '') + '> <span>↻ ' + esc(t('clk_t_repeat')) + '</span></label>'
+    + vibSwitchHTML('cfVib', vibOn(tm)) + '<label class="silent-row"><input type="checkbox" id="cfSil"' + (tm.silent ? ' checked' : '') + '> <span>🔇 ' + esc(t('sec_silent')) + '</span></label>'
     + '<div id="cfSnd" style="margin-top:6px"></div><p class="wdays-sum on" id="cfErr" style="color:#c62828"></p>'
     + '<div class="brow"><button type="button" id="cfCancel">' + esc(t('cal_cancel')) + '</button>' + (ex ? '<button type="button" class="dng" id="cfDel">🗑</button>' : '') + '<button type="button" class="pri" id="cfSave">' + esc(t('cal_save')) + '</button></div></div>';
   buildWheel(body.querySelector('#cwH'), clkNums(24), hh, i=>{ hh = i; });
@@ -16894,7 +16915,7 @@ function clkTimerForm(ex){
   body.querySelector('#cfSave').onclick = ()=>{
     const total = hh * 3600 + mm * 60 + ss;
     if(total <= 0){ body.querySelector('#cfErr').textContent = t('clk_zero'); return; }
-    tm.label = body.querySelector('#cfLab').value.trim(); tm.repeat = body.querySelector('#cfRep').checked; tm.snd = snd;
+    tm.label = body.querySelector('#cfLab').value.trim(); tm.repeat = body.querySelector('#cfRep').checked; tm.snd = snd; tm.silent = body.querySelector('#cfSil').checked; tm.vib = body.querySelector('#cfVib').checked;
     if(total !== tm.total || !ex){ tm.total = total; tm.left = total; tm.endAt = 0; tmrCancel(tm); }
     const i = CLK.timers.findIndex(x=>x.id === tm.id); if(i >= 0) CLK.timers[i] = tm; else CLK.timers.push(tm);
     sndPush('tmr_' + tm.id, tm.snd); if(tm.endAt) tmrSchedule(tm);
