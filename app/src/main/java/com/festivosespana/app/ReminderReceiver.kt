@@ -72,9 +72,11 @@ class ReminderReceiver : BroadcastReceiver() {
         // alarm clock / timer: a full pop-up (switch off / snooze 5, 10, 15, 30 min), also over the lock screen; a tap on the notification opens it too
         // a timer of the clock panel ("tmr_") gets the same pop-up as an alarm clock, with the word "Timer" at the top
         val isAlarm = alarmId.startsWith("alm_") || alarmId.startsWith("tmr_")
-        val ringIntent = if (isAlarm)
+        // every reminder (not only an alarm or a timer) gets the full-screen window: snooze / switch off / open the reminder
+        val ringIntent: Intent? =
             Intent(context, AlarmRingActivity::class.java).putExtra("nid", notifId).putExtra("customId", alarmId).putExtra("title", name).putExtra("note", note)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP) else null
+                .putExtra("body", body).putExtra("openId", alarmId).putExtra("openDate", intent.getStringExtra("anchorDateISO") ?: "")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val ringPi = ringIntent?.let {
             PendingIntent.getActivity(context, notifId xor 0x53, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
@@ -85,8 +87,8 @@ class ReminderReceiver : BroadcastReceiver() {
             .setContentText(body)
             // expanded notification shows the whole text instead of one cut line
             .setStyle(NotificationCompat.BigTextStyle().setBigContentTitle(name).bigText(body))
-            .setContentIntent(ringPi ?: contentPi)
-            .apply { if (ringPi != null) setFullScreenIntent(ringPi, true) }
+            .setContentIntent(if (isAlarm) (ringPi ?: contentPi) else contentPi)   // a tap on a reminder opens it in the app; an alarm / timer opens its window
+            .apply { if (ringPi != null) setFullScreenIntent(ringPi, true) }   // over the lock screen
             .addAction(0, snoozeText, actionPi(NotifActionReceiver.ACTION_SNOOZE, 0x51))
             .addAction(0, if (isAlarm) NotifActionReceiver.offLabel() else doneText, actionPi(NotifActionReceiver.ACTION_DONE, 0x52))
             .setAutoCancel(true)
@@ -98,8 +100,8 @@ class ReminderReceiver : BroadcastReceiver() {
             // no setSilent(): it would also stop the pop-up; the silent channel already has no sound and no vibration
             .build()
 
-        // alarm clock: wake the screen up (for 60 seconds) so the full-screen menu appears over the lock screen
-        if (isAlarm) {
+        // wake the screen up (for 60 seconds) so the full-screen window appears over the lock screen
+        run {
             try {
                 val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
                 @Suppress("DEPRECATION")

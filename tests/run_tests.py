@@ -357,6 +357,11 @@ async def main():
             check('timer pop-up: ring window and receiver treat "tmr_" like an alarm', 'startsWith("tmr_")' in rcv and 'startsWith("tmr_")' in ring)
             check('timer pop-up: word "Timer" on top in all 50 languages, same as the page', len(tmap) == 50 and all(tmap.get(l) == clk[l]['clk_timer'] for l in clk), [l for l in clk if tmap.get(l) != clk[l]['clk_timer']])
             check('timer pop-up: Kotlin braces and brackets balance', all(x.count('{') == x.count('}') and x.count('(') == x.count(')') for x in (ring, rcv)))
+            # 21. reminder pop-up (Android source): every reminder opens the full-screen window with the whole text, snooze, open and switch off
+            omap = dict(re.findall(r'"([a-z]{2})" -> "([^"]*)"', ring.split('fun openLabel')[1].split('}')[0]))
+            check('reminder pop-up: the receiver starts the full-screen window for every reminder, not only alarms', 'val ringIntent: Intent? =' in rcv and 'putExtra("body", body)' in rcv and 'putExtra("openId", alarmId)' in rcv)
+            check('reminder pop-up: whole text in a scroll view, open button for reminders, new ring replaces the text', 'ScrollView' in ring and 'if (isReminder) btn(openLabel()' in ring and 'override fun onNewIntent' in ring)
+            check('reminder pop-up: word "Open" in 49 languages plus the English default', len(omap) == 49 and set(omap) == set(clk) - {'en'}, sorted(set(clk) - {'en'} - set(omap)))
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)

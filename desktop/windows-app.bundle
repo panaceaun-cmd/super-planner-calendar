@@ -395,13 +395,13 @@ fn main() {
     return out;
   }
 
-  // pop-ups: bottom right, 1/5 of the screen each, stacked upwards; more than fit wait for a free place
+  // pop-ups: bottom right, about 1/3.6 of the width and 1/3.2 of the height of the screen each, stacked upwards; more than fit wait for a free place
   const popups = [];      // labels, the first one at the bottom
   const popupQueue = [];
   function geometry() {
     const W = screen.availWidth || 1280, H = screen.availHeight || 720;
     const L = screen.availLeft || 0, T = screen.availTop || 0;
-    const w = Math.max(340, Math.round(W / 5)), h = Math.max(190, Math.round(H / 5));
+    const w = Math.max(480, Math.round(W / 3.6)), h = Math.max(300, Math.round(H / 3.2));   // big enough for the whole text
     return { w, h, x: L + W - w, bottom: T + H, max: Math.max(1, Math.floor(H / h)) };
   }
   function openPopup(data, noQueue) {
@@ -1209,12 +1209,12 @@ mod tests {
     font-size:18px; line-height:32px; cursor:pointer; margin:-4px -6px 0 0; }
   .x:hover{ background:rgba(127,127,127,.18); }
   .x:focus-visible{ outline:2px solid var(--rojo); }
-  .body{ flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:4px; cursor:pointer; }
-  .when{ font-size:13px; font-weight:600; color:var(--rojo); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .title{ font-size:clamp(16px, 5.2vw, 22px); font-weight:700; line-height:1.2; overflow:hidden; display:-webkit-box;
-    -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow-wrap:anywhere; }
-  .note{ font-size:13px; color:var(--muted); overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical;
-    -webkit-line-clamp:2; overflow-wrap:anywhere; }
+  /* the whole text is shown (no line limits); a very long text scrolls inside the card */
+  .body{ flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; gap:6px; cursor:pointer;
+    overflow-y:auto; padding-top:4px; user-select:text; }
+  .when{ font-size:15px; font-weight:600; color:var(--rojo); overflow-wrap:anywhere; }
+  .title{ font-size:clamp(20px, 4.6vw, 26px); font-weight:700; line-height:1.25; overflow-wrap:anywhere; }
+  .note{ font-size:17px; line-height:1.4; color:var(--muted); overflow-wrap:anywhere; }
   .note:empty{ display:none; }
   .ring{ display:inline-block; animation:ring 1s ease-in-out 3; transform-origin:50% 10%; }
   @keyframes ring{ 0%,100%{ transform:rotate(0) } 20%{ transform:rotate(14deg) } 40%{ transform:rotate(-12deg) } 60%{ transform:rotate(8deg) } 80%{ transform:rotate(-5deg) } }
