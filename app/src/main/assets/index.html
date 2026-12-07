@@ -16663,6 +16663,27 @@ if(PACK){ const _n = ctryName(PACK.code); (I18N[LANG_EFF] = I18N[LANG_EFF] || {}
 initCountryUI();
 if(LANG && !prefs.__country && !prefs.__countryAsked) openCountryPicker();
 else if(LANG && !prefs.__region && !prefs.__city && !prefs.__placeAsked) openPlacePicker();
+// Android: "display over other apps" (and "full-screen notifications" on Android 14+) cannot be granted by the app itself: Android lets only the
+// user switch them on. So the app asks once, right at the first start (after the country and place are chosen), and opens that very settings page.
+function overAskNow(){
+  const B = window.AndroidBridge; if(!B) return false;
+  const need = [];
+  if(B.canDrawOverApps && B.openOverlaySettings && !B.canDrawOverApps()) need.push(['alm_over_note', ()=> B.openOverlaySettings()]);
+  if(B.canFullScreenIntent && B.openFullScreenSettings && !B.canFullScreenIntent()) need.push(['alm_fsi_note', ()=> B.openFullScreenSettings()]);
+  if(!need.length) return false;
+  const o = calDlg('<h3>⚠️ ' + esc(t('alm_over_btn')) + '</h3>' + need.map((n, i)=> '<p>' + esc(t(n[0])) + '</p><div class="brow"><button type="button" class="pri" data-ov="' + i + '">' + esc(t('alm_over_btn')) + '</button></div>').join('')
+    + '<div class="brow"><button type="button" id="ovLater">' + esc(t('cal_cancel')) + '</button></div>');
+  o.querySelectorAll('[data-ov]').forEach(b=> b.onclick = ()=>{ calDlgClose(); try{ need[+b.dataset.ov][1](); }catch(e){} });
+  o.querySelector('#ovLater').onclick = calDlgClose;
+  return true;
+}
+function overAskTick(n){
+  if(prefs.__overAsked || !window.AndroidBridge || !window.AndroidBridge.canDrawOverApps) return;
+  const ready = prefs.__country && (prefs.__placeAsked || prefs.__region || prefs.__city || !ctryHasData(prefs.__country)) && !document.getElementById('countryPick') && !document.getElementById('placePick');
+  if(ready){ prefs.__overAsked = 1; savePrefs(); overAskNow(); return; }
+  if(n < 60) setTimeout(()=> overAskTick(n + 1), 3000);
+}
+setTimeout(()=> overAskTick(0), 4000);
 window.onAndroidBack = function(){
   if(document.getElementById('countryPick') && window.__countryBack){ window.__countryBack(); return true; }
   if(document.getElementById('placePick') && window.__placeBack){ window.__placeBack(); return true; }
