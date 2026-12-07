@@ -47,6 +47,10 @@ object ReminderSound {
     private var previewPlayer: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
 
+    // A reminder nobody reacts to (not snoozed, not opened, not switched off) rings again every 10 minutes, like an alarm clock, up to 100 times
+    private const val DEF_REP = 100
+    private const val DEF_GAP = 10
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun itemPrefs(ctx: Context) = ctx.getSharedPreferences(ITEM_PREFS, Context.MODE_PRIVATE)
 
@@ -82,8 +86,8 @@ object ReminderSound {
             .put("name", p.getString("name", ""))
             .put("volume", volume(ctx))
             .put("dur", p.getInt("dur", 0))
-            .put("rep", p.getInt("rep", 1))
-            .put("gap", p.getInt("gap", 5))
+            .put("rep", p.getInt("rep", DEF_REP))
+            .put("gap", p.getInt("gap", DEF_GAP))
             .put("fade", p.getInt("fade", 0))
             .put("builtin", if (p.getString("kind", "default") == "builtin") p.getString("uri", "") else "")
             .toString()
@@ -96,7 +100,7 @@ object ReminderSound {
         val p = prefs(ctx)
         return SoundCfg(
             p.getString("kind", "default") ?: "default", p.getString("uri", "") ?: "", volume(ctx),
-            p.getInt("dur", 0), p.getInt("rep", 1), p.getInt("gap", 5), p.getInt("fade", 0)
+            p.getInt("dur", 0), p.getInt("rep", DEF_REP), p.getInt("gap", DEF_GAP), p.getInt("fade", 0)
         ).fitFade()
     }
 

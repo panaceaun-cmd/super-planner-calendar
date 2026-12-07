@@ -16285,7 +16285,7 @@ function openDaySheet(iso){
 // ---------- melody menu: the same block in settings, reminder form, plan form and section sheet ----------
 const SND_WAIT = {};
 window.onItemSoundPicked = (tok, o)=>{ const f = SND_WAIT[tok]; delete SND_WAIT[tok]; if(f) f(o); };
-let SND_G = {kind:'default', name:'', volume:80, dur:0, rep:1, gap:5, fade:0, builtin:''};     // settings melody (the default of every reminder)
+let SND_G = {kind:'default', name:'', volume:80, dur:0, rep:100, gap:10, fade:0, builtin:''};     // settings melody (an ignored reminder rings again every 10 min, up to 100 times, like an alarm) (the default of every reminder)
 const sndNum = (v, lo, hi, d)=>{ v = parseInt(v, 10); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
 function sndNorm(s){
   s = s || {};

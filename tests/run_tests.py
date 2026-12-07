@@ -444,6 +444,12 @@ async def main():
             b, pg = await new_page(p, {'__country': 'GR', '__region': 'attiki', '__city': 'Αθήνα', '__placeAsked': True, '__lang': 'en'})
             check('Greece Athens: no Dodecanese day, no Saint Demetrius day off', await pg.evaluate("!holsOn('2026-03-07').length && !holsOn('2026-10-26').some(x=>!x.obs)"))
             await b.close()
+            # 25. An ignored reminder rings again like an alarm (default 100 times every 10 minutes); the sources are read
+            rs_kt = open(os.path.join(ROOT, '..', 'java', 'com', 'festivosespana', 'app', 'ReminderSound.kt'), encoding='utf-8').read()
+            win_b = open(os.path.join(ROOT, '..', '..', '..', '..', 'desktop', 'windows-app.bundle'), encoding='utf-8').read()
+            check('Android: default repeat of a reminder 100 x 10 min', 'DEF_REP = 100' in rs_kt and 'DEF_GAP = 10' in rs_kt and 'getInt("rep", DEF_REP)' in rs_kt)
+            check('Windows: default repeat 100 x 10 min and the cross of the pop-up stops it', "rep: 100, gap: 10, fade: 0, builtin: ''" in win_b and "setItem('__win_rep', '[]')" in win_b)
+            check('page: settings melody default repeats 100 x 10 min', 'rep:100, gap:10, fade:0, builtin' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)
