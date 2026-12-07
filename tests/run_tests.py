@@ -313,6 +313,42 @@ async def main():
             b, pg = await new_page(p, {'__country': 'HU', '__region': 'nograd', '__city': 'Hollókő', '__placeAsked': True, '__lang': 'en'})
             check('Hungary: Hollokő Easter festival on Easter Sunday 2026', await pg.evaluate("holsOn('2026-04-05').some(x=>x.obs)"))
             await b.close()
+            # 19. Germany pack: federal and state holidays, local days, 12074 places, German Wikipedia, 50 languages
+            def deq(y): return "holsYear(%d).filter(h=>!h.obs).map(h=>h.date).sort().join()" % y
+            b, pg = await new_page(p, {'__country': 'DE', '__region': 'berlin', '__city': 'Berlin', '__placeAsked': True, '__lang': 'en'})
+            check('Germany pack active, 16 states, 12074 places', await pg.evaluate("!!PACK && PACK.code==='DE' && PACK.states.length===16 && Object.keys(CITY_GEO).length===12074"))
+            check('Germany Berlin 2026 days off: federal days plus 8 March', await pg.evaluate(deq(2026)) == '2026-01-01,2026-03-08,2026-04-03,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-10-03,2026-12-25,2026-12-26')
+            check('Germany Berlin 2027 (Easter 28 Mar): Good Friday 26 Mar, Easter Monday 29 Mar, Ascension 6 May, Whit Monday 17 May', await pg.evaluate("['2027-03-26','2027-03-29','2027-05-06','2027-05-17'].every(d=>holsYear(2027).some(h=>h.date===d && !h.obs))"))
+            check('Germany observances: Rosenmontag 16 Feb 2026, Muttertag 10 May, Advent 29 Nov, Totensonntag 22 Nov, Volkstrauertag 15 Nov', await pg.evaluate("[['2026-02-16','rosenmontag'],['2026-05-10','muttertag'],['2026-11-29','advent'],['2026-11-22','totensonntag'],['2026-11-15','volkstrauertag']].every(([d,i])=>holsYear(2026).some(h=>h.date===d && h.descId===i && h.obs))"))
+            check('Germany: Hungarian-style no moving of weekend holidays', await pg.evaluate("holsYear(2026).every(h=>!h.movedFrom)"))
+            check('Germany: German Wikipedia link', 'de.wikipedia.org/wiki/' in await pg.evaluate("decodeURIComponent(wikiLinkHtml(holsYear(2026).find(h=>h.date==='2026-10-03')))"))
+            tr = await pg.evaluate("PACK_DATA.DE.names['Neujahr']")
+            check('Germany: names in 50 languages', len(tr) == 50, len(tr))
+            check('Germany: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('no errors in Germany pack', not pg.errs, pg.errs); await b.close()
+            for reg, city, exp, label in [
+                ('bayern', 'München', '2026-01-06,2026-04-03,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-06-04,2026-08-15,2026-10-03,2026-11-01,2026-12-25,2026-12-26,2026-01-01', 'Bavaria: Epiphany, Corpus Christi, Assumption, All Saints'),
+                ('sachsen', 'Dresden', '2026-01-01,2026-04-03,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-10-03,2026-10-31,2026-11-18,2026-12-25,2026-12-26', 'Saxony: Reformation Day and Buss- und Bettag 18 Nov'),
+                ('brandenburg', 'Potsdam', '2026-01-01,2026-04-03,2026-04-05,2026-04-06,2026-05-01,2026-05-14,2026-05-24,2026-05-25,2026-10-03,2026-10-31,2026-12-25,2026-12-26', 'Brandenburg: Easter and Whit Sunday, Reformation Day'),
+                ('hamburg', 'Hamburg', '2026-01-01,2026-04-03,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-10-03,2026-10-31,2026-12-25,2026-12-26', 'Hamburg: Reformation Day'),
+                ('nordrhein-westfalen', 'Köln', '2026-01-01,2026-04-03,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-06-04,2026-10-03,2026-11-01,2026-12-25,2026-12-26', 'North Rhine-Westphalia: Corpus Christi, All Saints'),
+                ('thueringen', 'Erfurt', '2026-01-01,2026-04-03,2026-04-06,2026-05-01,2026-05-14,2026-05-25,2026-09-20,2026-10-03,2026-10-31,2026-12-25,2026-12-26', 'Thuringia: Children Day 20 Sep, Reformation Day')]:
+                b, pg = await new_page(p, {'__country': 'DE', '__region': reg, '__city': city, '__placeAsked': True, '__lang': 'en'})
+                got = await pg.evaluate(deq(2026))
+                check('Germany days off 2026, ' + label, sorted(got.split(',')) == sorted(exp.split(',')), got)
+                await b.close()
+            b, pg = await new_page(p, {'__country': 'DE', '__region': 'bayern', '__city': 'Augsburg', '__placeAsked': True, '__lang': 'en'})
+            check('Germany Augsburg: Peace Festival 8 August is a day off only here', await pg.evaluate("holsOn('2026-08-08').some(x=>!x.obs)"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': 'DE', '__region': 'bayern', '__city': 'München', '__placeAsked': True, '__lang': 'en'})
+            check('Germany Munich: no Peace Festival, Oktoberfest opens Sat 19 Sep 2026, Christkindlesmarkt in Nuremberg only', await pg.evaluate("!holsOn('2026-08-08').some(x=>!x.obs) && holsOn('2026-09-19').some(x=>x.obs) && !holsOn('2026-11-27').some(x=>x.obs)"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': 'DE', '__region': 'schleswig-holstein', '__city': 'Kiel', '__placeAsked': True, '__lang': 'en'})
+            check('Germany Kiel: Kiel Week opens Sat 20 Jun 2026', await pg.evaluate("holsOn('2026-06-20').some(x=>x.obs)"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': 'DE', '__region': 'sachsen', '__city': 'Wittichenau', '__placeAsked': True, '__lang': 'en'})
+            check('Germany Wittichenau (Saxony): Corpus Christi 4 Jun 2026 is a day off', await pg.evaluate("holsOn('2026-06-04').some(x=>!x.obs)"))
+            await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)
