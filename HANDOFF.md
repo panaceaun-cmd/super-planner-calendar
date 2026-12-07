@@ -236,3 +236,10 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - Place-specific holidays (city day, town day, village day, oblast day) share one text per kind: a holiday id may map to another desc key (string alias); `descFor` follows the alias (new in this version). Names are "<kind>: <place>" (Latin transliteration in non-Cyrillic languages).
 - Disclosures: only 70 local days were found (mostly oblast centres and big cities; web search budget ran out; thousands of towns and villages have no entry); several dates have a single source (note in loc_*.json); occupied Crimea dates come from a Russian source; names of Crimean villages stay in Russian (dataset); places missing from the dataset were added by hand (Sievierodonetsk, Novomoskovsk); coordinates are the dataset's; Wikipedia titles confirmed through search results, a few holidays link to a related article; translations machine-made and agent-reviewed, not native.
 - Tests: section 27.
+
+## Name days per country — 7 Dec 2026
+- Before: the Spanish santoral (`SANTORAL`) was shown in every country. Now `NAMEDAYS[cc]` (`lang`, `fixed` {MM-DD: [names]}, GR also `easter` {offset from Orthodox Easter: [names]}) is used; Spain keeps `SANTORAL`. `namesOfDay(iso)` / `ndLang()` / `ndTable()`; the paragraph is hidden when a country has no table.
+- Data: AT, DE, HU and IT (used for the Vatican City) from nameday.abalin.net (MIT, xnekv03/nameday-api, `json/namedays.json`); Greece from alexstyl/Greek-namedays (public domain), the first spelling of each name plus 7 Easter-relative days (names only, truncated stems dropped). Build script was in the working folder (build_nd.py): Abalin ',' split, German/Italian feast names removed or lower-cased.
+- No table (block hidden): AZ, AL, AM, BE, BA, GB (no common name-day calendar). Pending (no open dataset found; collection blocked by the usage limit): BG, UA, AD.
+- Caveats: datasets are community-maintained; Greece mixes spellings; Vatican uses the Italian calendar; Easter-relative Greek days only for 7 feasts.
+- Tests: section 28.

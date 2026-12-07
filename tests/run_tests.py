@@ -474,6 +474,26 @@ async def main():
             b, pg = await new_page(p, {'__country': 'UA', '__region': 'zhytomyrska', '__city': '', '__placeAsked': True, '__lang': 'en'})
             check('Ukraine Zhytomyr region: Region Day on 22 Sep', await pg.evaluate("holsOn('2026-09-22').some(x=>x.obs && /Region Day/.test(x.name))"))
             await b.close()
+            # 28. name days follow the country that is open (not the Spanish santoral everywhere)
+            nd_cases = [('ES', '', "namesOfDay('2026-12-06').includes('Nicolás') && ndLang()==='es'"),
+                        ('AT', 'wie', "namesOfDay('2026-12-06').includes('Nikolaus') && ndLang()==='de'"),
+                        ('DE', 'berlin', "namesOfDay('2026-12-06').includes('Nikolaus')"),
+                        ('HU', 'bacs-kiskun', "namesOfDay('2026-12-06').includes('Miklós') && ndLang()==='hu'"),
+                        ('VA', '', "namesOfDay('2026-12-06').includes('Nicola') && ndLang()==='it'"),
+                        ('GR', '', "namesOfDay('2026-12-06').includes('Νικόλαος') && ndLang()==='el'")]
+            for nd_cc, nd_reg, nd_js in nd_cases:
+                nd_pref = {'__country': nd_cc, '__placeAsked': True, '__lang': 'en'}
+                if nd_reg: nd_pref['__region'] = nd_reg
+                b, pg = await new_page(p, nd_pref)
+                check('name days %s: %s' % (nd_cc, nd_js[:50]), await pg.evaluate(nd_js), pg.errs)
+                if nd_cc == 'GR':
+                    check('name days GR: Orthodox Easter 2026 (12 Apr) lists Αναστάσιος, Thomas Sunday 19 Apr lists Θωμάς', await pg.evaluate("namesOfDay('2026-04-12').includes('Αναστάσιος') && namesOfDay('2026-04-19').includes('Θωμάς')"))
+                if nd_cc == 'ES':
+                    check('name days ES: the Spanish list still has 12-25 names', await pg.evaluate("namesOfDay('2026-12-25').length>0"))
+                await b.close()
+            b, pg = await new_page(p, {'__country': 'UA', '__region': 'lvivska', '__city': '', '__placeAsked': True, '__lang': 'en'})
+            check('name days: the Spanish santoral is not shown in a country without its own table', await pg.evaluate("(()=>{const t=ndTable(); return t ? !!NAMEDAYS.UA : namesOfDay('2026-12-06').length===0})()"))
+            await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)
