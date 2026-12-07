@@ -240,7 +240,7 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 ## Name days per country — 7 Dec 2026
 - Before: the Spanish santoral (`SANTORAL`) was shown in every country. Now `NAMEDAYS[cc]` (`lang`, `fixed` {MM-DD: [names]}, GR also `easter` {offset from Orthodox Easter: [names]}) is used; Spain keeps `SANTORAL`. `namesOfDay(iso)` / `ndLang()` / `ndTable()`; the paragraph is hidden when a country has no table.
 - Data: AT, DE, HU and IT (used for the Vatican City) from nameday.abalin.net (MIT, xnekv03/nameday-api, `json/namedays.json`); Greece from alexstyl/Greek-namedays (public domain), the first spelling of each name plus 7 Easter-relative days (names only, truncated stems dropped). Build script was in the working folder (build_nd.py): Abalin ',' split, German/Italian feast names removed or lower-cased.
-- No table (block hidden): AZ, AL, AM, BE, BA, GB (no common name-day calendar). Pending (no open dataset found; collection blocked by the usage limit): BG, UA, AD.
+- No table (block hidden): AZ, AL, AM, BE, BA, GB (no common name-day calendar). Added later (collected from web pages, month by month): BG (143 dates, kik-info.com name-day pages, Cyrillic; Bulgarian name days are naturally sparse), UA (307 of 366 dates, new-style ПЦУ lists from novyny.live, tsn.ua, vikna.tv, obozrevatel, glavred; missing: all January, December except 04/06/25/27/31, 06-26, 02-29 because no page labelled its list as new style). AD: only 13 dates found (not enough), so Andorra has no table (block hidden).
 - Caveats: datasets are community-maintained; Greece mixes spellings; Vatican uses the Italian calendar; Easter-relative Greek days only for 7 feasts.
 - Tests: section 28.
 

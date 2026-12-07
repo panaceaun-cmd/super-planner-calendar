@@ -480,7 +480,9 @@ async def main():
                         ('DE', 'berlin', "namesOfDay('2026-12-06').includes('Nikolaus')"),
                         ('HU', 'bacs-kiskun', "namesOfDay('2026-12-06').includes('Miklós') && ndLang()==='hu'"),
                         ('VA', '', "namesOfDay('2026-12-06').includes('Nicola') && ndLang()==='it'"),
-                        ('GR', '', "namesOfDay('2026-12-06').includes('Νικόλαος') && ndLang()==='el'")]
+                        ('GR', '', "namesOfDay('2026-12-06').includes('Νικόλαος') && ndLang()==='el'"),
+                        ('UA', 'lvivska', "namesOfDay('2026-03-14').length>0 && ndLang()==='uk' && namesOfDay('2026-12-06').includes('Микола')"),
+                        ('BG', '', "namesOfDay('2026-01-01').includes('Васил') && ndLang()==='bg'")]
             for nd_cc, nd_reg, nd_js in nd_cases:
                 nd_pref = {'__country': nd_cc, '__placeAsked': True, '__lang': 'en'}
                 if nd_reg: nd_pref['__region'] = nd_reg
@@ -492,7 +494,7 @@ async def main():
                     check('name days ES: the Spanish list still has 12-25 names', await pg.evaluate("namesOfDay('2026-12-25').length>0"))
                 await b.close()
             b, pg = await new_page(p, {'__country': 'UA', '__region': 'lvivska', '__city': '', '__placeAsked': True, '__lang': 'en'})
-            check('name days: the Spanish santoral is not shown in a country without its own table', await pg.evaluate("(()=>{const t=ndTable(); return t ? !!NAMEDAYS.UA : namesOfDay('2026-12-06').length===0})()"))
+            check('name days: the Spanish santoral is not shown in a country without its own table', await pg.evaluate("(()=>{ PACK.code='AD'; const r = ndTable()===null && namesOfDay('2026-12-06').length===0; PACK.code='UA'; return r; })()"))
             await b.close()
             # 29. melodies saved before the "ring again" default (repeat 1) are migrated once, so ignored reminders really repeat
             check('Android: one-time migration of a saved "repeat 1" (global and own melodies)', 'migrateRepeat' in rs_kt and 'rep_mig2' in rs_kt and 'o.optInt("rep", DEF_REP)' in rs_kt)
