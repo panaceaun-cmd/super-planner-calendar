@@ -413,6 +413,37 @@ async def main():
             await pg.evaluate("overAskTick(0)")
             check('no dialog when both permissions are already granted', await pg.evaluate("(()=>{const o=document.getElementById('calDlg');return !o || o.hidden})()"))
             await b.close()
+            # 24. Greece pack: national days with Orthodox Easter, regions, local patron-saint days, 13584 places, Greek Wikipedia, 50 languages
+            def geq(y): return "holsYear(%d).filter(h=>!h.obs).map(h=>h.date).sort().join()" % y
+            b, pg = await new_page(p, {'__country': 'GR', '__region': 'attiki', '__city': 'Αθήνα', '__placeAsked': True, '__lang': 'en'})
+            check('Greece pack active, 13 regions, 13584 places', await pg.evaluate("!!PACK && PACK.code==='GR' && PACK.states.length===13 && Object.keys(CITY_GEO).length===13584"))
+            check('Greece Athens 2026 days off: Orthodox Easter 12 Apr, Clean Monday 23 Feb, Holy Spirit Monday 1 Jun, Saint Dionysios 3 Oct', await pg.evaluate(geq(2026)) == '2026-01-01,2026-01-06,2026-02-23,2026-03-25,2026-04-10,2026-04-12,2026-04-13,2026-05-01,2026-06-01,2026-08-15,2026-10-03,2026-10-28,2026-12-25,2026-12-26', await pg.evaluate(geq(2026)))
+            check('Greece 2027 (Orthodox Easter 2 May): Clean Monday 15 Mar, Good Friday 30 Apr, Easter Monday 3 May, Holy Spirit Monday 21 Jun', await pg.evaluate("['2027-03-15','2027-04-30','2027-05-03','2027-06-21'].every(d=>holsOn(d).some(x=>!x.obs))"))
+            check('Greece observances: Tsiknopempti 12 Feb 2026, Palm Sunday 5 Apr, Mother Day 10 May, Polytechnic 17 Nov', await pg.evaluate("[['2026-02-12','tsiknopempti'],['2026-04-05','vaion'],['2026-05-10','mitera-day'],['2026-11-17','polytechneio']].every(([d,i])=>holsOn(d).some(x=>x.obs && (x.descId||x.id).indexOf(i)===0))"))
+            check('Greece: holidays are not moved off weekends', await pg.evaluate("holsYear(2026).every(h=>!h.movedFrom)"))
+            check('Greece: Greek Wikipedia link', 'el.wikipedia.org/wiki/' in await pg.evaluate("decodeURIComponent(wikiLinkHtml(holsYear(2026).find(h=>h.date==='2026-10-28')))"))
+            tr = await pg.evaluate("PACK_DATA.GR.names['Πρωτοχρονιά']")
+            check('Greece: names in 50 languages', len(tr) == 50, len(tr))
+            check('Greece: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('no errors in Greece pack', not pg.errs, pg.errs); await b.close()
+            for reg, city, exp, label in [
+                ('kentriki-makedonia', 'Θεσσαλονίκη', '2026-01-01,2026-01-06,2026-02-23,2026-03-25,2026-04-10,2026-04-12,2026-04-13,2026-05-01,2026-06-01,2026-08-15,2026-10-26,2026-10-28,2026-12-25,2026-12-26', 'Thessaloniki: Saint Demetrius 26 Oct'),
+                ('ionia-nisia', 'Κέρκυρα', '2026-01-01,2026-01-06,2026-02-23,2026-03-25,2026-04-10,2026-04-12,2026-04-13,2026-05-01,2026-06-01,2026-08-15,2026-10-28,2026-12-12,2026-12-25,2026-12-26', 'Corfu: Saint Spyridon 12 Dec'),
+                ('ionia-nisia', 'Αργοστόλι', '2026-01-01,2026-01-06,2026-02-23,2026-03-25,2026-04-10,2026-04-12,2026-04-13,2026-05-01,2026-06-01,2026-08-15,2026-10-20,2026-10-28,2026-12-25,2026-12-26', 'Argostoli: Saint Gerasimos 20 Oct'),
+                ('kriti', 'Χανιά', '2026-01-01,2026-01-06,2026-02-23,2026-03-25,2026-04-10,2026-04-12,2026-04-13,2026-05-01,2026-06-01,2026-08-15,2026-10-28,2026-11-21,2026-12-25,2026-12-26', 'Chania: Entrance of the Theotokos 21 Nov')]:
+                b, pg = await new_page(p, {'__country': 'GR', '__region': reg, '__city': city, '__placeAsked': True, '__lang': 'en'})
+                got = await pg.evaluate(geq(2026))
+                check('Greece days off 2026, ' + label, sorted(got.split(',')) == sorted(exp.split(',')), got)
+                await b.close()
+            b, pg = await new_page(p, {'__country': 'GR', '__region': 'peloponnisos', '__city': 'Νεμέα', '__placeAsked': True, '__lang': 'en'})
+            check('Greece Nemea: Saint George 23 Apr 2026, moved to Easter Monday 3 May 2027', await pg.evaluate("holsOn('2026-04-23').some(x=>!x.obs) && holsOn('2027-05-03').filter(x=>!x.obs).length>=2 && !holsOn('2027-04-23').some(x=>!x.obs)"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': 'GR', '__region': 'notio-aigaio', '__city': 'Ρόδος', '__placeAsked': True, '__lang': 'en'})
+            check('Greece Rhodes: Dodecanese union day 7 Mar is an observance here, Saint Phanourios 27 Aug a day off', await pg.evaluate("holsOn('2026-03-07').some(x=>x.obs) && holsOn('2026-08-27').some(x=>!x.obs)"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': 'GR', '__region': 'attiki', '__city': 'Αθήνα', '__placeAsked': True, '__lang': 'en'})
+            check('Greece Athens: no Dodecanese day, no Saint Demetrius day off', await pg.evaluate("!holsOn('2026-03-07').length && !holsOn('2026-10-26').some(x=>!x.obs)"))
+            await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)
