@@ -243,3 +243,8 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - No table (block hidden): AZ, AL, AM, BE, BA, GB (no common name-day calendar). Pending (no open dataset found; collection blocked by the usage limit): BG, UA, AD.
 - Caveats: datasets are community-maintained; Greece mixes spellings; Vatican uses the Italian calendar; Easter-relative Greek days only for 7 feasts.
 - Tests: section 28.
+
+## Why "ring again" did not fire — 7 Dec 2026 (night)
+- Cause: the 100 x 10 min default only applies when no value is stored. Every melody setup saved by an earlier version stored "repeat 1" (Windows `__win_sound` stores the whole object on any volume/fade change; Android `rep` after the timing fields were touched; own melodies of reminders/plans/sections kept `rep:1`), and a stored value beats the default.
+- Fix (one-time, then the user's own choice, also 1, is kept): Android `ReminderSound.migrateRepeat` (flag `rep_mig2`, global + own melodies, missing rep in a melody = 100/10); Windows bundle `__win_rep_mig2` (+ defaults 100/10 for missing values); page `sndLegacy` (own melodies without flag `r2` with rep<=1 become 100/10; `sndNorm` stamps `r2:1`).
+- Not verifiable here: real phone / Windows PC. Tests: section 29 (code level).

@@ -268,10 +268,22 @@ fn main() {
   const fitFade = c => (c.fade > 0 && c.dur < c.fade) ? Object.assign(c, { dur: c.fade }) : c;
   // own melody of a reminder / plan / section: alarms whose id starts with the prefix use it (the page sends it with setItemSound)
   const itemSounds = () => LS.get('__win_items', {});
+  // one-time migration: setups saved before the "ring again" default stored "repeat 1 time" and beat the default; they become 100 repeats every 10 min once
+  (() => {
+    try {
+      if (LS.get('__win_rep_mig2', false)) return;
+      const g = LS.get('__win_sound', null);
+      if (g && (g.rep == null || g.rep <= 1)) { g.rep = 100; g.gap = 10; LS.set('__win_sound', g); }
+      const all = LS.get('__win_items', {}); let ch = false;
+      for (const k of Object.keys(all)) { const o = all[k]; if (o && (o.rep == null || o.rep <= 1)) { o.rep = 100; o.gap = 10; ch = true; } }
+      if (ch) LS.set('__win_items', all);
+      LS.set('__win_rep_mig2', true);
+    } catch (e) { /* keep the saved values */ }
+  })();
   // the melody setup of an alarm: its own one (longest matching prefix) or the one from the settings
   function cfgFor(alarmId) {
     const g = soundSettings();
-    const base = fitFade({ kind: g.kind, uri: g.kind === 'file' ? 'idb:sound' : g.kind === 'builtin' ? g.builtin : '', vol: g.volume, dur: g.dur || 0, rep: g.rep || 1, gap: g.gap || 5, fade: g.fade || 0 });
+    const base = fitFade({ kind: g.kind, uri: g.kind === 'file' ? 'idb:sound' : g.kind === 'builtin' ? g.builtin : '', vol: g.volume, dur: g.dur || 0, rep: g.rep || 100, gap: g.gap || 10, fade: g.fade || 0 });
     const id = String(alarmId || '').replace(/~q$/, '');
     const all = itemSounds();
     let best = '';
@@ -283,7 +295,7 @@ fn main() {
   function itemCfg(o, defVol) {
     const kind = o.kind === 'file' ? 'file' : (o.kind === 'builtin' && BUILTIN.includes(o.uri)) ? 'builtin' : 'default';
     return fitFade({ kind, uri: kind === 'default' ? '' : String(o.uri || ''), vol: clampN(o.vol, 0, 100, defVol),
-      dur: +o.dur ? clampN(o.dur, 1, 300, 0) : 0, rep: clampN(o.rep, 1, 100, 1), gap: clampN(o.gap, 1, 100, 5), fade: clampN(o.fade, 0, 100, 0) });
+      dur: +o.dur ? clampN(o.dur, 1, 300, 0) : 0, rep: clampN(o.rep, 1, 100, 100), gap: clampN(o.gap, 1, 100, 10), fade: clampN(o.fade, 0, 100, 0) });
   }
   const idb = () => new Promise((resolve, reject) => {
     const r = indexedDB.open('festivos-win', 1);

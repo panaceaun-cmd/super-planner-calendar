@@ -16302,12 +16302,15 @@ function sndNorm(s){
   s = s || {};
   return {mode: s.mode === 'own' ? 'own' : 'default', kind: ['default','builtin','system','file'].includes(s.kind) ? s.kind : 'default',
     uri: String(s.uri || '').slice(0, 600), name: String(s.name || '').slice(0, 120), vol: sndNum(s.vol, 0, 100, 20),
-    dur: +s.dur ? sndNum(s.dur, 1, 300, 0) : 0, rep: sndNum(s.rep, 1, 100, 1), gap: sndNum(s.gap, 1, 100, 5), fade: sndNum(s.fade, 0, 100, 0)};
+    dur: +s.dur ? sndNum(s.dur, 1, 300, 0) : 0, rep: sndNum(s.rep, 1, 100, 100), gap: sndNum(s.gap, 1, 100, 10), fade: sndNum(s.fade, 0, 100, 0), r2: 1};
 }
+// melodies saved before the "ring again" default hold "repeat 1 time" (no r2 flag): they become 100 repeats every 10 min once; normalised ones carry r2 and keep the user's choice
+function sndLegacy(s){ if(s && s.mode === 'own' && !s.r2){ if(!(s.rep > 1)){ s.rep = 100; s.gap = 10; } s.r2 = 1; } return s; }
 // melodies shipped inside the app (files res/raw/<id>.ogg); the first entry of the list is the old standard beep
 const SND_BUILTIN = [['spanish_vibe','Paradise vibes'],['sporty_vibe','Sporty vibe'],['winning_vibe','Winning vibe'],['successful_vibe','A successful vibe'],['promising_vibe','Promising vibe']];
 // tells the Android app which melody the alarms with this id prefix use (empty = the settings melody)
 function sndPush(prefix, snd){
+  sndLegacy(snd);
   try{ const B = window.AndroidBridge; if(B && B.setItemSound) B.setItemSound(prefix, snd && snd.mode === 'own' ? JSON.stringify(sndNorm(snd)) : ''); }catch(e){}
 }
 const sndItemOK = ()=>{ const B = window.AndroidBridge; return !!(B && B.setItemSound && B.pickItemSound); };
@@ -16421,7 +16424,7 @@ function sndMount(host, snd, onChange, opts){
   if(!host) return;
   const p = 'm' + Math.random().toString(36).slice(2, 7), alarm = !!(opts && opts.alarm);
   host.innerHTML = sndHTML(p, true);
-  const val = snd && snd.mode === 'own' ? sndNorm(snd)
+  const val = snd && snd.mode === 'own' ? sndNorm(sndLegacy(snd))
     : alarm ? sndNorm({mode:'own', kind:'builtin', uri:'spanish_vibe', name:'Paradise vibes', vol:50, dur:60, rep:100, gap:10, fade:30})
     : Object.assign(sndNorm(SND_G_ITEM()), {mode:'default'});
   sndBind(p, {item:true, val, onChange, alarm});
@@ -16430,7 +16433,7 @@ function sndMount(host, snd, onChange, opts){
   const B = window.AndroidBridge, has = !!(B && B.getSoundSettings);
   try{ if(has) SND_G = Object.assign(SND_G, JSON.parse(B.getSoundSettings())); }catch(e){}
   const host = document.getElementById('sndHost'); host.innerHTML = sndHTML('snd', false);
-  const val = ()=> ({mode:'own', kind:SND_G.kind, uri:SND_G.kind === 'builtin' ? (SND_G.builtin || '') : '', name:SND_G.name, vol:SND_G.volume, dur:SND_G.dur || 0, rep:SND_G.rep || 1, gap:SND_G.gap || 5, fade:SND_G.fade || 0});
+  const val = ()=> ({mode:'own', kind:SND_G.kind, uri:SND_G.kind === 'builtin' ? (SND_G.builtin || '') : '', name:SND_G.name, vol:SND_G.volume, dur:SND_G.dur || 0, rep:SND_G.rep || 100, gap:SND_G.gap || 10, fade:SND_G.fade || 0});
   const ctl = sndBind('snd', {item:false, val:val()});
   // called by MainActivity after a picker closes (also when it was cancelled)
   window.onSoundChanged = s=>{

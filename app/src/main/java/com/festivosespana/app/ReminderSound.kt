@@ -52,6 +52,29 @@ object ReminderSound {
     private const val DEF_GAP = 10
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * One-time migration: before the "ring again" default existed, every saved setup stored "repeat 1 time", and a stored value beats
+     * the default - so ignored reminders never rang again. Saved setups with 1 repeat become 100 repeats every 10 minutes once;
+     * after that the user's own choice (also 1) is kept.
+     */
+    @Synchronized
+    private fun migrateRepeat(ctx: Context) {
+        val p = prefs(ctx)
+        if (p.getBoolean("rep_mig2", false)) return
+        val e = p.edit()
+        if (p.getInt("rep", DEF_REP) <= 1) e.putInt("rep", DEF_REP).putInt("gap", DEF_GAP)
+        e.putBoolean("rep_mig2", true).apply()
+        val ip = itemPrefs(ctx); val ie = ip.edit()
+        for ((k, v) in ip.all) {
+            if (v !is String) continue
+            try {
+                val o = JSONObject(v)
+                if (o.optInt("rep", 1) <= 1) { o.put("rep", DEF_REP); o.put("gap", DEF_GAP); ie.putString(k, o.toString()) }
+            } catch (x: Exception) { /* keep as is */ }
+        }
+        ie.apply()
+    }
     private fun itemPrefs(ctx: Context) = ctx.getSharedPreferences(ITEM_PREFS, Context.MODE_PRIVATE)
 
     fun volume(ctx: Context): Int = prefs(ctx).getInt("volume", 20)   // default volume of the reminder beep: 20 %
@@ -80,6 +103,7 @@ object ReminderSound {
     }
 
     fun settingsJson(ctx: Context): String {
+        migrateRepeat(ctx)
         val p = prefs(ctx)
         return JSONObject()
             .put("kind", p.getString("kind", "default"))
@@ -97,6 +121,7 @@ object ReminderSound {
         Uri.parse("android.resource://${ctx.packageName}/${R.raw.reminder_beep}")
 
     fun globalCfg(ctx: Context): SoundCfg {
+        migrateRepeat(ctx)
         val p = prefs(ctx)
         return SoundCfg(
             p.getString("kind", "default") ?: "default", p.getString("uri", "") ?: "", volume(ctx),
@@ -123,7 +148,7 @@ object ReminderSound {
         SoundCfg(
             o.optString("kind", "default"), o.optString("uri", ""), o.optInt("vol", base.vol).coerceIn(0, 100),
             o.optInt("dur", 0).let { if (it <= 0) 0 else it.coerceIn(1, 300) },
-            o.optInt("rep", 1).coerceIn(1, 100), o.optInt("gap", 5).coerceIn(1, 100),
+            o.optInt("rep", DEF_REP).coerceIn(1, 100), o.optInt("gap", DEF_GAP).coerceIn(1, 100),
             o.optInt("fade", 0).coerceIn(0, 100)
         ).fitFade()
     } catch (e: Exception) { null }

@@ -494,6 +494,13 @@ async def main():
             b, pg = await new_page(p, {'__country': 'UA', '__region': 'lvivska', '__city': '', '__placeAsked': True, '__lang': 'en'})
             check('name days: the Spanish santoral is not shown in a country without its own table', await pg.evaluate("(()=>{const t=ndTable(); return t ? !!NAMEDAYS.UA : namesOfDay('2026-12-06').length===0})()"))
             await b.close()
+            # 29. melodies saved before the "ring again" default (repeat 1) are migrated once, so ignored reminders really repeat
+            check('Android: one-time migration of a saved "repeat 1" (global and own melodies)', 'migrateRepeat' in rs_kt and 'rep_mig2' in rs_kt and 'o.optInt("rep", DEF_REP)' in rs_kt)
+            check('Windows: one-time migration of a saved "repeat 1" (settings and own melodies)', "__win_rep_mig2" in win_b and "rep: clampN(o.rep, 1, 100, 100)" in win_b)
+            b, pg = await new_page(p, {'__lang': 'en'})
+            check('page: an old own melody with repeat 1 becomes 100 x 10 min once; a normalised one keeps the user choice',
+                  await pg.evaluate("(()=>{ const a = sndLegacy({mode:'own', rep:1, gap:5}); const k = sndNorm({mode:'own', rep:1, gap:5}); return a.rep===100 && a.gap===10 && a.r2===1 && sndLegacy(k).rep===1 && sndNorm({mode:'own'}).rep===100; })()"), pg.errs)
+            await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)
