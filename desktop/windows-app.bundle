@@ -261,7 +261,7 @@ fn main() {
   // ================= sound =================
   const SOUND_MS = 8000;
   const clampN = (v, lo, hi, d) => { v = parseInt(v, 10); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
-  const soundSettings = () => Object.assign({ kind: 'default', name: '', volume: 80, dur: 0, rep: 100, gap: 10, fade: 0, builtin: '' }, LS.get('__win_sound', {}));
+  const soundSettings = () => Object.assign({ kind: 'default', name: '', volume: 20, dur: 0, rep: 100, gap: 10, fade: 0, builtin: '' }, LS.get('__win_sound', {}));
   // melodies shipped with the app (files app/melodies/<name>.ogg); an alarm without its own melody plays "spanish_vibe"
   const BUILTIN = ['spanish_vibe', 'sporty_vibe', 'winning_vibe', 'successful_vibe', 'promising_vibe'];
   // a fade longer than the playing time would never reach full volume, so the melody then plays at least that long
@@ -276,7 +276,7 @@ fn main() {
     const all = itemSounds();
     let best = '';
     for (const k of Object.keys(all)) if (id.startsWith(k) && k.length > best.length) best = k;
-    if (!best) return /^alm_/.test(id) ? { kind: 'builtin', uri: 'spanish_vibe', vol: g.volume, dur: 60, rep: 100, gap: 10, fade: 0 } : base;
+    if (!best) return /^alm_/.test(id) ? { kind: 'builtin', uri: 'spanish_vibe', vol: 50, dur: 60, rep: 100, gap: 10, fade: 30 } : base;
     return itemCfg(all[best] || {}, base.vol);
   }
   // melody setup sent by the page (own melody of a reminder / plan / section / alarm) -> what the player needs

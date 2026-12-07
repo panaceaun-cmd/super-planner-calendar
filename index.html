@@ -16285,12 +16285,12 @@ function openDaySheet(iso){
 // ---------- melody menu: the same block in settings, reminder form, plan form and section sheet ----------
 const SND_WAIT = {};
 window.onItemSoundPicked = (tok, o)=>{ const f = SND_WAIT[tok]; delete SND_WAIT[tok]; if(f) f(o); };
-let SND_G = {kind:'default', name:'', volume:80, dur:0, rep:100, gap:10, fade:0, builtin:''};     // settings melody (an ignored reminder rings again every 10 min, up to 100 times, like an alarm) (the default of every reminder)
+let SND_G = {kind:'default', name:'', volume:20, dur:0, rep:100, gap:10, fade:0, builtin:''};     // settings melody (an ignored reminder rings again every 10 min, up to 100 times, like an alarm) (the default of every reminder)
 const sndNum = (v, lo, hi, d)=>{ v = parseInt(v, 10); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
 function sndNorm(s){
   s = s || {};
   return {mode: s.mode === 'own' ? 'own' : 'default', kind: ['default','builtin','system','file'].includes(s.kind) ? s.kind : 'default',
-    uri: String(s.uri || '').slice(0, 600), name: String(s.name || '').slice(0, 120), vol: sndNum(s.vol, 0, 100, 80),
+    uri: String(s.uri || '').slice(0, 600), name: String(s.name || '').slice(0, 120), vol: sndNum(s.vol, 0, 100, 20),
     dur: +s.dur ? sndNum(s.dur, 1, 300, 0) : 0, rep: sndNum(s.rep, 1, 100, 1), gap: sndNum(s.gap, 1, 100, 5), fade: sndNum(s.fade, 0, 100, 0)};
 }
 // melodies shipped inside the app (files res/raw/<id>.ogg); the first entry of the list is the old standard beep
@@ -16411,7 +16411,7 @@ function sndMount(host, snd, onChange, opts){
   const p = 'm' + Math.random().toString(36).slice(2, 7), alarm = !!(opts && opts.alarm);
   host.innerHTML = sndHTML(p, true);
   const val = snd && snd.mode === 'own' ? sndNorm(snd)
-    : alarm ? sndNorm({mode:'own', kind:'builtin', uri:'spanish_vibe', name:'Paradise vibes', vol:SND_G.volume, dur:60, rep:100, gap:10, fade:0})
+    : alarm ? sndNorm({mode:'own', kind:'builtin', uri:'spanish_vibe', name:'Paradise vibes', vol:50, dur:60, rep:100, gap:10, fade:30})
     : Object.assign(sndNorm(SND_G_ITEM()), {mode:'default'});
   sndBind(p, {item:true, val, onChange, alarm});
 }

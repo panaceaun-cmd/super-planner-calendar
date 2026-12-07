@@ -450,6 +450,11 @@ async def main():
             check('Android: default repeat of a reminder 100 x 10 min', 'DEF_REP = 100' in rs_kt and 'DEF_GAP = 10' in rs_kt and 'getInt("rep", DEF_REP)' in rs_kt)
             check('Windows: default repeat 100 x 10 min and the cross of the pop-up stops it', "rep: 100, gap: 10, fade: 0, builtin: ''" in win_b and "setItem('__win_rep', '[]')" in win_b)
             check('page: settings melody default repeats 100 x 10 min', 'rep:100, gap:10, fade:0, builtin' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
+            # 26. Default volumes: reminder beep 20 %, alarm clock 50 % with a 30 s fade-in
+            page_src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+            check('Android: reminder volume 20 %, alarm 50 % fading in over 30 s', 'getInt("volume", 20)' in rs_kt and '"spanish_vibe", 50, 60, 100, 10, 30)' in rs_kt)
+            check('Windows: reminder volume 20 %, alarm 50 % fading in over 30 s', "volume: 20, dur: 0" in win_b and "vol: 50, dur: 60, rep: 100, gap: 10, fade: 30" in win_b)
+            check('page: reminder volume 20 %, alarm 50 % fading in over 30 s', "volume:20, dur:0" in page_src and "vol:50, dur:60, rep:100, gap:10, fade:30" in page_src)
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)

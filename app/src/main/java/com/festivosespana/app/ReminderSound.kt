@@ -54,7 +54,7 @@ object ReminderSound {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun itemPrefs(ctx: Context) = ctx.getSharedPreferences(ITEM_PREFS, Context.MODE_PRIVATE)
 
-    fun volume(ctx: Context): Int = prefs(ctx).getInt("volume", 80)
+    fun volume(ctx: Context): Int = prefs(ctx).getInt("volume", 20)   // default volume of the reminder beep: 20 %
 
     fun setVolume(ctx: Context, v: Int) {
         prefs(ctx).edit().putInt("volume", v.coerceIn(0, 100)).apply()
@@ -140,7 +140,7 @@ object ReminderSound {
         }
         // alarm clock without its own melody setup: the "Spanish vibe" melody, rings 1 minute, then again every 10 minutes
         // until it is switched off (up to 100 times)
-        if (bestKey.isEmpty() && id.startsWith("alm_")) return SoundCfg("builtin", "spanish_vibe", global.vol, 60, 100, 10, 0)
+        if (bestKey.isEmpty() && id.startsWith("alm_")) return SoundCfg("builtin", "spanish_vibe", 50, 60, 100, 10, 30)   // alarm default: volume 50 %, fades in over 30 s
         return if (bestKey.isEmpty()) global else (parseCfg(bestJson, global) ?: global)
     }
 

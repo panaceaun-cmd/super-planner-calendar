@@ -224,3 +224,7 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 ## Ignored reminders ring again like an alarm — 7 Dec 2026
 - Default of the settings melody is now "again every 10 minutes, up to 100 times" (before: once). A reminder that is not snoozed, not opened in the app and not switched off rings again (sound + full-screen window / pop-up) until the user reacts. Snooze, "Switch off" / "Done" and opening the app stop the repeats (Android `ReminderRepeat.cancelAll`; Windows `cancelRepeats`; the ✕ of the Windows pop-up now stops them too).
 - Changed: `ReminderSound.kt` (`DEF_REP`, `DEF_GAP`), page `SND_G`, `windows-app.bundle` (`soundSettings`, `alert.js`). A user who saved other values in the sound settings, or a reminder with its own melody setup, keeps them (set "Repeat" to 1 to get the old behaviour). Android/Windows behaviour is not tested on a device; the tests (section 25) read the sources.
+
+## Default volumes — 7 Dec 2026
+- Reminder beep (settings melody): 20 % (before 80 %). Alarm clock without its own melody: "Paradise vibes", 50 %, fade-in 30 s (before: volume of the settings, no fade). Changed in `ReminderSound.kt`, page (`SND_G`, `sndNorm`, `sndMount`), `windows-app.bundle`.
+- A user who already saved a volume keeps it; alarms already saved with their own melody setup keep it. Only new installs / unset values / new alarms get the new defaults. Tests: section 26.
