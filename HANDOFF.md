@@ -315,3 +315,11 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
   4. Проверено сканом всех 18 пакетов (названия, описания во всех языках): остались только законные упоминания — Piazza di Spagna (Ватикан, «Immacolata»), Glasgow Fair (жители едут в Испанию), посёлок Spain в Ирландии.
 - Исправлена ошибка запуска для Боснии и Герцеговины без выбранного региона (`renderSubtitle`: нет общенациональных праздников → пустой подзаголовок; раньше скрипт падал и часть интерфейса не инициализировалась).
 - Тесты: раздел 34.
+
+## Calculator: unlimited digits, exact fractions, marked period, scientific mode
+- Simple (tape) mode now computes with exact fractions (BigInt, `CX` object in index.html): no 15-digit limit (cap 20000 typed digits), numbers wrap onto several lines in the tape and in the display. Tape rows store numbers as text (old numeric rows are migrated on load). `calcFmt`/`calcRound` (doubles) stay for the calendar sums and reports.
+- A repeating decimal is shown as `0,(3)` with the period overlined/blue and a caption under the display (`↻ period: 3 · length 1`). Period search is capped at 2000 digits (then `… length > 2000`).
+- Mode switch «Простой / Инженерный» sits right after the title (`#cMode`), stored in `prefs.__calcMode`. Scientific mode (`engKey`, `engEval`, state `CENG`, localStorage `calcEng1`) is an expression calculator: brackets, ^, x², 1/x, n!, %, √, ∛, |x|, sin/cos/tan and inverses, ln, log, log₂, π, e, eˣ, Rad/Deg, ⇆ = inverse functions. Exact for + − × ÷, integer powers, factorial, perfect-square roots; trig/log/non-integer powers/π/e go through doubles (15 digits) or a 36-digit constant and are marked «≈ approximate».
+- Memory (M+/M-/MR/MC) and the calendar picker exist only in simple mode.
+- New i18n keys (50 languages, `CALCM_I18N`): calc_m_simple, calc_m_eng, calc_period, calc_approx, calc_err, calc_len — translations by Claude, not native-checked.
+- Tests: section 35.

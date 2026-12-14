@@ -159,7 +159,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 :root[data-theme="dark"] .cov{--c-bg:#141311; --c-head:#26303b; --c-key:#2a2926; --c-fn:#3a4654; --c-txt:#dfe8f3; --c-tape:#f2f0ec; --c-line:#76828f; --c-bd:#55606c;}
 .cw{width:100%; max-width:520px; height:100%; background:var(--c-bg); display:flex; flex-direction:column; overflow:hidden; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);}
 .cbar{display:flex; align-items:center; gap:6px; background:var(--c-head); padding:10px 12px; color:var(--c-tape); font-size:1.15rem; flex:0 0 auto;}
-.cbar b{flex:1; font-weight:600; text-align:start;}
+.cbar b{flex:0 1 auto; font-weight:600; text-align:start; min-width:0;}
 .cbar .cact{display:flex; gap:2px; margin-inline-start:auto;}
 .cbar button{background:none; border:none; font-size:1.25rem; cursor:pointer; padding:6px 8px; border-radius:8px; color:var(--c-tape);}
 .cbar button:active{background:rgba(0,0,0,.12);}
@@ -168,7 +168,9 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .ctape{flex:1 1 auto; overflow-y:auto; padding:10px 14px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:1.25rem; color:var(--c-tape); min-height:60px; background:var(--c-bg);}
 .ctape .cr{display:flex; gap:14px; justify-content:flex-start; line-height:1.45; width:max-content; min-width:60%; max-width:100%;}
 .ctape .cr i{font-style:normal; width:1.1em; text-align:center; flex:0 0 auto;}
-.ctape .cr span{margin-inline-start:auto; text-align:end; font-variant-numeric:tabular-nums; white-space:pre;}
+.ctape .cr span{margin-inline-start:auto; text-align:end; font-variant-numeric:tabular-nums; white-space:normal; word-break:break-all; min-width:0;}
+.ctape .cr{width:auto; min-width:60%;}
+.ctape .cr.cur span:empty{min-width:2px;}
 .ctape .cr.neg{color:#c62828;}
 .ctape .cr.sum{border-top:1px solid var(--c-line); margin-top:3px; padding-top:3px; font-weight:700;}
 .ctape .cr.cur span::after{content:''; display:inline-block; width:2px; height:1.1em; background:var(--c-tape); vertical-align:-.15em; margin-inline-start:2px; animation:cblink 1s steps(1) infinite;}
@@ -176,7 +178,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 @keyframes cblink{50%{opacity:0;}}
 .cdisp{display:flex; align-items:center; gap:10px; background:var(--c-head); padding:10px 14px; flex:0 0 auto;}
 .cdisp #cMem{font-weight:700; color:#1e88e5; width:1.4em;}
-.cdisp b{flex:1; text-align:end; font-size:1.9rem; color:var(--c-txt); font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.cdisp b{flex:1; min-width:0; max-height:30vh; overflow-y:auto; line-height:1.15; text-align:end; font-size:1.9rem; color:var(--c-txt); font-weight:700; white-space:normal; word-break:break-all; font-variant-numeric:tabular-nums;}
 .cdisp button{background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--c-txt);}
 .ckeys{display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:1fr; height:min(56vh,430px); flex:0 0 auto; gap:1px; background:var(--c-bd); border-top:1px solid var(--c-bd);}
 .ckeys button{border:none; background:var(--c-key); color:var(--c-txt); font-size:1.6rem; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.1; padding:0 2px;}
@@ -185,6 +187,25 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .ckeys button.bs{background:#6c85a0; color:#fff;}
 .ckeys button{touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
 .ckeys button:active{filter:brightness(.88);}
+.cmode{display:inline-flex; flex:0 0 auto; border:1px solid var(--c-tape); border-radius:999px; overflow:hidden; margin-inline-start:2px;}
+#calcOv .cmode button{padding:4px 8px; font-size:.74rem; border-radius:0; font-weight:600; white-space:nowrap;}
+#calcOv .cmode button.on{background:var(--c-tape); color:var(--c-head);}
+#calcOv .cbar{padding:6px 6px; gap:2px 4px; flex-wrap:wrap; font-size:1.05rem;}
+#calcOv .cbar b{flex:0 0 auto; white-space:nowrap;}
+#calcOv .cbar .cact button{padding:4px 3px; font-size:1.05rem;}
+#calcOv .cbar .cact{margin-inline-start:auto;}
+.cper{padding:0 14px 6px; background:var(--c-head); color:var(--c-tape); font-size:.78rem; font-weight:600; text-align:end; flex:0 0 auto; word-break:break-all; white-space:normal;}
+.cper[hidden]{display:none;}
+.cpd{text-decoration:overline; text-decoration-thickness:2px; color:#1e88e5;}
+.cdisp b .cprev{display:block; font-size:.6em; font-weight:600; opacity:.75; margin-top:2px;}
+.cdisp b .cprev.err{color:#c62828; opacity:1;}
+.ctape .ce{margin-bottom:6px; text-align:end; word-break:break-all;}
+.ctape .ce .ex{opacity:.75; font-size:.95em;}
+.ctape .ce .rs{font-weight:700;}
+.cw.eng .ckeys{height:min(62vh,500px);}
+.cw.eng .ckeys button{font-size:1.15rem;}
+.cw.eng .ckeys button.on{background:#1e88e5; color:#fff;}
+.cw.eng .ctape{min-height:40px;}
 .ckeys button small{font-size:.58rem; font-weight:600; margin-top:2px; text-align:center; line-height:1.05;}
 #calcPick .grid7{padding:6px 10px; flex:0 0 auto;}
 .pk-rep{padding:10px 14px; font-size:1rem; font-weight:700; color:var(--c-tape); flex:0 0 auto;}
@@ -1377,10 +1398,11 @@ html .cal-head{margin:1.5px 0 2.5px !important;}
 
 
 <div class="cov" id="calcOv" hidden><div class="cw">
-  <div class="cbar"><b id="cTitle"></b><span class="cact">
+  <div class="cbar"><b id="cTitle"></b><span class="cmode" id="cMode"><button type="button" data-m="s"></button><button type="button" data-m="e"></button></span><span class="cact">
     <button type="button" id="cBtnCopy">📋</button><button type="button" id="cBtnShare">📤</button><button type="button" id="cBtnMail">✉️</button><button type="button" id="cBtnClr">🗑️</button><button type="button" id="cBtnClose">✕</button></span></div>
   <div class="ctape" id="cTape"></div>
   <div class="cdisp"><span id="cMem"></span><b id="cDisp">0</b><button type="button" id="cDispCopy">📋</button></div>
+  <div class="cper" id="cPer" hidden></div>
   <div class="ckeys" id="cKeys"></div>
 </div></div>
 <div class="cov" id="calcPick" hidden style="z-index:520"><div class="cw">
@@ -12380,10 +12402,12 @@ function wxOpenDay(iso){
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) wxFetch(); });
 })();
 // ================= calculator with a tape + numbers over the calendar dates =================
-var CALC_NK = 'calcNums1', CALC_TK = 'calcTape1', CALC = {nums: {}, rows: [], mem: 0, cur: '', pend: '+'};
+const CALCM_I18N = {"ru": {"calc_m_simple": "Простой", "calc_m_eng": "Инженерный", "calc_period": "период", "calc_approx": "приблизительно", "calc_err": "Ошибка", "calc_len": "длина"}, "es": {"calc_m_simple": "Simple", "calc_m_eng": "Científica", "calc_period": "período", "calc_approx": "aproximado", "calc_err": "Error", "calc_len": "longitud"}, "en": {"calc_m_simple": "Simple", "calc_m_eng": "Scientific", "calc_period": "repeating part (period)", "calc_approx": "approximate", "calc_err": "Error", "calc_len": "length"}, "ca": {"calc_m_simple": "Simple", "calc_m_eng": "Científica", "calc_period": "període", "calc_approx": "aproximat", "calc_err": "Error", "calc_len": "longitud"}, "gl": {"calc_m_simple": "Simple", "calc_m_eng": "Científica", "calc_period": "período", "calc_approx": "aproximado", "calc_err": "Erro", "calc_len": "lonxitude"}, "eu": {"calc_m_simple": "Sinplea", "calc_m_eng": "Zientifikoa", "calc_period": "periodoa", "calc_approx": "gutxi gorabehera", "calc_err": "Errorea", "calc_len": "luzera"}, "fr": {"calc_m_simple": "Simple", "calc_m_eng": "Scientifique", "calc_period": "période", "calc_approx": "approximatif", "calc_err": "Erreur", "calc_len": "longueur"}, "de": {"calc_m_simple": "Einfach", "calc_m_eng": "Wissenschaftlich", "calc_period": "Periode", "calc_approx": "ungefähr", "calc_err": "Fehler", "calc_len": "Länge"}, "it": {"calc_m_simple": "Semplice", "calc_m_eng": "Scientifica", "calc_period": "periodo", "calc_approx": "approssimato", "calc_err": "Errore", "calc_len": "lunghezza"}, "pt": {"calc_m_simple": "Simples", "calc_m_eng": "Científica", "calc_period": "período", "calc_approx": "aproximado", "calc_err": "Erro", "calc_len": "comprimento"}, "ro": {"calc_m_simple": "Simplu", "calc_m_eng": "Științific", "calc_period": "perioadă", "calc_approx": "aproximativ", "calc_err": "Eroare", "calc_len": "lungime"}, "uk": {"calc_m_simple": "Простий", "calc_m_eng": "Інженерний", "calc_period": "період", "calc_approx": "приблизно", "calc_err": "Помилка", "calc_len": "довжина"}, "pl": {"calc_m_simple": "Prosty", "calc_m_eng": "Naukowy", "calc_period": "okres", "calc_approx": "w przybliżeniu", "calc_err": "Błąd", "calc_len": "długość"}, "cs": {"calc_m_simple": "Jednoduchá", "calc_m_eng": "Vědecká", "calc_period": "perioda", "calc_approx": "přibližně", "calc_err": "Chyba", "calc_len": "délka"}, "sk": {"calc_m_simple": "Jednoduchá", "calc_m_eng": "Vedecká", "calc_period": "perióda", "calc_approx": "približne", "calc_err": "Chyba", "calc_len": "dĺžka"}, "sl": {"calc_m_simple": "Preprost", "calc_m_eng": "Znanstveni", "calc_period": "perioda", "calc_approx": "približno", "calc_err": "Napaka", "calc_len": "dolžina"}, "hr": {"calc_m_simple": "Jednostavni", "calc_m_eng": "Znanstveni", "calc_period": "period", "calc_approx": "približno", "calc_err": "Pogreška", "calc_len": "duljina"}, "sr": {"calc_m_simple": "Једноставан", "calc_m_eng": "Научни", "calc_period": "период", "calc_approx": "приближно", "calc_err": "Грешка", "calc_len": "дужина"}, "bg": {"calc_m_simple": "Прост", "calc_m_eng": "Инженерен", "calc_period": "период", "calc_approx": "приблизително", "calc_err": "Грешка", "calc_len": "дължина"}, "sq": {"calc_m_simple": "E thjeshtë", "calc_m_eng": "Shkencore", "calc_period": "periudha", "calc_approx": "afërsisht", "calc_err": "Gabim", "calc_len": "gjatësia"}, "el": {"calc_m_simple": "Απλός", "calc_m_eng": "Επιστημονικός", "calc_period": "περίοδος", "calc_approx": "κατά προσέγγιση", "calc_err": "Σφάλμα", "calc_len": "μήκος"}, "tr": {"calc_m_simple": "Basit", "calc_m_eng": "Bilimsel", "calc_period": "periyot", "calc_approx": "yaklaşık", "calc_err": "Hata", "calc_len": "uzunluk"}, "az": {"calc_m_simple": "Sadə", "calc_m_eng": "Mühəndis", "calc_period": "periodu", "calc_approx": "təqribən", "calc_err": "Xəta", "calc_len": "uzunluq"}, "ka": {"calc_m_simple": "მარტივი", "calc_m_eng": "საინჟინრო", "calc_period": "პერიოდი", "calc_approx": "დაახლოებით", "calc_err": "შეცდომა", "calc_len": "სიგრძე"}, "hy": {"calc_m_simple": "Պարզ", "calc_m_eng": "Ճարտարագիտական", "calc_period": "պարբերություն", "calc_approx": "մոտավորապես", "calc_err": "Սխալ", "calc_len": "երկարություն"}, "nl": {"calc_m_simple": "Eenvoudig", "calc_m_eng": "Wetenschappelijk", "calc_period": "periode", "calc_approx": "bij benadering", "calc_err": "Fout", "calc_len": "lengte"}, "da": {"calc_m_simple": "Simpel", "calc_m_eng": "Videnskabelig", "calc_period": "periode", "calc_approx": "cirka", "calc_err": "Fejl", "calc_len": "længde"}, "nb": {"calc_m_simple": "Enkel", "calc_m_eng": "Vitenskapelig", "calc_period": "periode", "calc_approx": "omtrent", "calc_err": "Feil", "calc_len": "lengde"}, "sv": {"calc_m_simple": "Enkel", "calc_m_eng": "Vetenskaplig", "calc_period": "period", "calc_approx": "ungefär", "calc_err": "Fel", "calc_len": "längd"}, "fi": {"calc_m_simple": "Perus", "calc_m_eng": "Tieteellinen", "calc_period": "jakso", "calc_approx": "likimäärin", "calc_err": "Virhe", "calc_len": "pituus"}, "et": {"calc_m_simple": "Lihtne", "calc_m_eng": "Teaduslik", "calc_period": "periood", "calc_approx": "ligikaudu", "calc_err": "Viga", "calc_len": "pikkus"}, "lv": {"calc_m_simple": "Vienkāršs", "calc_m_eng": "Zinātnisks", "calc_period": "periode", "calc_approx": "aptuveni", "calc_err": "Kļūda", "calc_len": "garums"}, "lt": {"calc_m_simple": "Paprastas", "calc_m_eng": "Mokslinis", "calc_period": "periodas", "calc_approx": "apytiksliai", "calc_err": "Klaida", "calc_len": "ilgis"}, "hu": {"calc_m_simple": "Egyszerű", "calc_m_eng": "Tudományos", "calc_period": "periódus", "calc_approx": "körülbelül", "calc_err": "Hiba", "calc_len": "hossz"}, "ar": {"calc_m_simple": "بسيط", "calc_m_eng": "علمي", "calc_period": "الدورة", "calc_approx": "تقريبي", "calc_err": "خطأ", "calc_len": "الطول"}, "he": {"calc_m_simple": "פשוט", "calc_m_eng": "מדעי", "calc_period": "מחזור", "calc_approx": "בקירוב", "calc_err": "שגיאה", "calc_len": "אורך"}, "fa": {"calc_m_simple": "ساده", "calc_m_eng": "مهندسی", "calc_period": "دوره", "calc_approx": "تقریبی", "calc_err": "خطا", "calc_len": "طول"}, "ur": {"calc_m_simple": "سادہ", "calc_m_eng": "سائنسی", "calc_period": "دور", "calc_approx": "تقریباً", "calc_err": "خرابی", "calc_len": "لمبائی"}, "hi": {"calc_m_simple": "सरल", "calc_m_eng": "वैज्ञानिक", "calc_period": "आवर्त", "calc_approx": "लगभग", "calc_err": "त्रुटि", "calc_len": "लंबाई"}, "bn": {"calc_m_simple": "সাধারণ", "calc_m_eng": "বৈজ্ঞানিক", "calc_period": "আবর্তক অংশ", "calc_approx": "প্রায়", "calc_err": "ত্রুটি", "calc_len": "দৈর্ঘ্য"}, "pa": {"calc_m_simple": "ਸਧਾਰਨ", "calc_m_eng": "ਵਿਗਿਆਨਕ", "calc_period": "ਆਵਰਤ", "calc_approx": "ਲਗਭਗ", "calc_err": "ਗਲਤੀ", "calc_len": "ਲੰਬਾਈ"}, "id": {"calc_m_simple": "Sederhana", "calc_m_eng": "Ilmiah", "calc_period": "periode", "calc_approx": "perkiraan", "calc_err": "Kesalahan", "calc_len": "panjang"}, "ms": {"calc_m_simple": "Mudah", "calc_m_eng": "Saintifik", "calc_period": "tempoh", "calc_approx": "anggaran", "calc_err": "Ralat", "calc_len": "panjang"}, "tl": {"calc_m_simple": "Simple", "calc_m_eng": "Siyentipiko", "calc_period": "peryodo", "calc_approx": "tinatayang", "calc_err": "Mali", "calc_len": "haba"}, "vi": {"calc_m_simple": "Đơn giản", "calc_m_eng": "Khoa học", "calc_period": "chu kỳ", "calc_approx": "xấp xỉ", "calc_err": "Lỗi", "calc_len": "độ dài"}, "th": {"calc_m_simple": "ธรรมดา", "calc_m_eng": "วิทยาศาสตร์", "calc_period": "คาบ", "calc_approx": "โดยประมาณ", "calc_err": "ผิดพลาด", "calc_len": "ความยาว"}, "ja": {"calc_m_simple": "標準", "calc_m_eng": "関数電卓", "calc_period": "循環節", "calc_approx": "近似値", "calc_err": "エラー", "calc_len": "桁数"}, "ko": {"calc_m_simple": "일반", "calc_m_eng": "공학용", "calc_period": "순환마디", "calc_approx": "근삿값", "calc_err": "오류", "calc_len": "길이"}, "zh": {"calc_m_simple": "标准", "calc_m_eng": "科学", "calc_period": "循环节", "calc_approx": "近似值", "calc_err": "错误", "calc_len": "长度"}, "sw": {"calc_m_simple": "Rahisi", "calc_m_eng": "Kisayansia", "calc_period": "kipindi", "calc_approx": "takriban", "calc_err": "Hitilafu", "calc_len": "urefu"}};
+Object.keys(CALCM_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l] || {}, CALCM_I18N[l]); });
+var CALC_NK = 'calcNums1', CALC_TK = 'calcTape1', CALC = {nums: {}, rows: [], mem: '0', cur: '', pend: '+', mode: 'e' === (prefs && prefs.__calcMode) ? 'e' : 's'};
 (function(){
   try{ CALC.nums = JSON.parse(localStorage.getItem(CALC_NK) || '{}') || {}; }catch(e){}
-  try{ const s = JSON.parse(localStorage.getItem(CALC_TK) || 'null'); if(s){ CALC.rows = s.rows || []; CALC.mem = +s.mem || 0; } }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(CALC_TK) || 'null'); if(s){ CALC.rows = (s.rows || []).map(r=> r.v == null ? r : Object.assign({}, r, {v: typeof r.v === 'number' ? String(r.v) : r.v})); CALC.mem = s.mem != null ? String(s.mem) : '0'; } }catch(e){}
 })();
 function calcOn(){ return prefs.__calcShow === true; }
 function calcSaveNums(){ if(typeof calSave === 'function') calSave(); }
@@ -12401,51 +12425,316 @@ document.addEventListener('input', e=>{
   calTouch(i.dataset.iso); if(PK.open) pkReport(); if(calcOn() && typeof calcMainPaint === 'function') calcMainPaint();
 });
 // ---- the tape: rows {k:'n',op,v} number, {k:'s',v} sum, {k:'x'} start of a new calculation
-function calcTotal(){
+// ---- exact arithmetic with BigInt fractions: a number may have any number of digits; a repeating decimal is found, marked and labelled
+const CX = (()=>{
+  const gcd = (a, b)=>{ if(a < 0n) a = -a; if(b < 0n) b = -b; while(b){ const r = a % b; a = b; b = r; } return a; };
+  const mk = (n, d, ap)=>{ if(d === undefined) d = 1n; if(d < 0n){ n = -n; d = -d; } const g = gcd(n, d); if(g > 1n){ n /= g; d /= g; } return {n, d, ap: !!ap}; };
+  const LIM = 60000;                                                         // longest number (digits) the engine keeps
+  const chk = f=>{ if(f && (f.n.toString().length > LIM || f.d.toString().length > LIM)) throw new Error('big'); return f; };
+  const parse = s=>{
+    if(typeof s === 'number'){ if(!isFinite(s)) return null; s = String(s); }
+    s = String(s == null ? '' : s).replace(/[\s  ]/g, '').replace(',', '.');
+    let m = /^([+-]?\d+)\/(\d+)$/.exec(s); if(m){ const d = BigInt(m[2]); return d === 0n ? null : mk(BigInt(m[1]), d); }
+    m = /^([+-]?)(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/.exec(s);
+    if(!m || (m[2] === '' && m[3] === '')) return null;
+    const fr = m[3] || ''; let n = BigInt((m[2] || '0') + fr), d = 10n ** BigInt(fr.length);
+    const ex = m[4] ? parseInt(m[4], 10) : 0; if(ex > 0) n *= 10n ** BigInt(ex); else if(ex < 0) d *= 10n ** BigInt(-ex);
+    return mk(m[1] === '-' ? -n : n, d);
+  };
+  const add = (a, b)=> chk(mk(a.n * b.d + b.n * a.d, a.d * b.d, a.ap || b.ap));
+  const sub = (a, b)=> chk(mk(a.n * b.d - b.n * a.d, a.d * b.d, a.ap || b.ap));
+  const mul = (a, b)=> chk(mk(a.n * b.n, a.d * b.d, a.ap || b.ap));
+  const div = (a, b)=> b.n === 0n ? null : chk(mk(a.n * b.d, a.d * b.n, a.ap || b.ap));
+  const neg = a=> mk(-a.n, a.d, a.ap);
+  const abs = a=> mk(a.n < 0n ? -a.n : a.n, a.d, a.ap);
+  const isInt = a=> a.d === 1n;
+  const isqrt = n=>{ if(n < 2n) return n; let x = 1n << BigInt((n.toString(2).length + 1) >> 1); for(;;){ const y = (x + n / x) >> 1n; if(y >= x) return x; x = y; } };
+  const sqrt = a=>{
+    if(a.n < 0n) return null;
+    const rn = isqrt(a.n), rd = isqrt(a.d); if(rn * rn === a.n && rd * rd === a.d) return mk(rn, rd, a.ap);
+    const K = 40n; return mk(isqrt(a.n * 10n ** (2n * K) / a.d), 10n ** K, true);
+  };
+  const pow = (a, e)=>{                                                       // e: BigInt integer
+    if(e === 0n) return mk(1n, 1n, a.ap);
+    const neg1 = e < 0n, k = neg1 ? -e : e;
+    if(k > 20000n || (a.n.toString().length + a.d.toString().length) * Number(k) > 200000) throw new Error('big');
+    let r = mk(a.n ** k, a.d ** k, a.ap); if(neg1){ if(r.n === 0n) return null; r = mk(r.d, r.n, a.ap); } return r;
+  };
+  const fact = a=>{ if(!isInt(a) || a.n < 0n || a.n > 3000n) return null; let r = 1n; for(let i = 2n; i <= a.n; i++) r *= i; return mk(r, 1n, a.ap); };
+  // decimal expansion by long division; the remainders tell where the period starts
+  const dec = (f, maxDig)=>{
+    maxDig = maxDig || 2000;
+    const ng = f.n < 0n, n = ng ? -f.n : f.n, d = f.d, ip = n / d; let r = n % d; const digs = [], seen = new Map(); let per = -1;
+    while(r !== 0n && digs.length < maxDig){
+      if(seen.has(r)){ per = seen.get(r); break; }
+      seen.set(r, digs.length); r *= 10n; digs.push(String(r / d)); r %= d;
+    }
+    return {neg: ng, int: String(ip), pre: per < 0 ? digs.join('') : digs.slice(0, per).join(''), per: per < 0 ? '' : digs.slice(per).join(''), trunc: r !== 0n && per < 0};
+  };
+  const toNum = f=>{ const p = dec(f, 25); return Number((p.neg ? '-' : '') + p.int + '.' + (p.pre + p.per || '0')); };
+  const fromNum = x=>{                                                        // a double becomes an approximate fraction of its 15 significant digits
+    if(!isFinite(x)) return null; if(Math.abs(x) < 1e-15) x = 0;
+    const s = x.toPrecision(15), f = parse(s); if(!f) return null;
+    const sig = s.replace(/e.*$/i, '').replace('-', '').replace('.', '').replace(/^0+/, '').replace(/0+$/, '').length;
+    f.ap = x !== 0 && sig > 10; return f;
+  };
+  const dsep = (1.1).toLocaleString(LOCALE).replace(/\d/g, '') || ',';
+  const gp = new Intl.NumberFormat(LOCALE).formatToParts(1000000).find(p=> p.type === 'group'), gsep = gp ? gp.value : ' ';
+  const group = s=> s.replace(/\B(?=(\d{3})+(?!\d))/g, gsep);
+  return {mk, parse, add, sub, mul, div, neg, abs, isInt, sqrt, pow, fact, dec, toNum, fromNum, dsep, group, isqrt};
+})();
+// text / html of a fraction: groups of three digits, the period in brackets with an overline, "≈" for approximate values
+function cxFmt(f, o){
+  o = o || {}; const min = o.min || 0, p = CX.dec(f, o.max || 2000);
+  let pre = p.pre; if(!p.per && !p.trunc) while(pre.length < min) pre += '0';
+  const zero = p.int === '0' && pre.replace(/0/g, '') === '' && p.per === '';
+  const head = (p.neg && !zero ? '-' : '') + CX.group(p.int) + ((pre || p.per) ? CX.dsep + pre : '');
+  const ap = f.ap ? '≈ ' : '';
+  return {text: ap + head + (p.per ? '(' + p.per + ')' : '') + (p.trunc ? '…' : ''),
+          html: ap + esc(head) + (p.per ? '<span class="cpd">(' + p.per + ')</span>' : '') + (p.trunc ? '…' : ''),
+          per: p.per, trunc: p.trunc, ap: !!f.ap};
+}
+function cxNote(r){                                                          // the caption under the display: period and approximation
+  const out = [];
+  if(r && r.per){ const sh = r.per.length > 40 ? r.per.slice(0, 40) + '…' : r.per; out.push('↻ ' + t('calc_period') + ': ' + sh + ' · ' + t('calc_len') + ' ' + r.per.length); }
+  if(r && r.trunc) out.push('… ' + t('calc_len') + ' > 2000');
+  if(r && r.ap) out.push('≈ ' + t('calc_approx'));
+  return out.join('   ');
+}
+// ---- engineering mode: an expression with brackets, powers, functions; exact where the numbers are exact
+const ENG_PI = '3.14159265358979323846264338327950288', ENG_E = '2.71828182845904523536028747135266250';
+const ENG_TOK = /^(?:\d+[.,]?\d*|[.,]\d+|sin⁻¹\(|cos⁻¹\(|tan⁻¹\(|sin\(|cos\(|tan\(|ln\(|log₂\(|log\(|abs\(|√\(|∛\(|π|e|⁻¹|²|[+\-−×÷*\/^()!%])/;
+function engEval(str, deg){
+  const toks = []; let s = str.replace(/\s+/g, '');
+  while(s.length){ const m = ENG_TOK.exec(s); if(!m) throw new Error('syntax'); toks.push(m[0]); s = s.slice(m[0].length); }
+  let i = 0; const peek = ()=> toks[i];
+  const ER = ()=> new Error('err');
+  const ok = v=>{ if(!v) throw ER(); return v; };
+  const startsPrimary = tk=> tk !== undefined && (/^[\d.,]/.test(tk) || tk === '(' || tk === 'π' || tk === 'e' || /\($/.test(tk));
+  const rad = x=> deg ? x * Math.PI / 180 : x;
+  const dd = x=> deg ? x * 180 / Math.PI : x;
+  const num = f=> CX.toNum(f);
+  const viaNum = (f, fn, dom)=>{ const x = num(f); if(dom && !dom(x)) throw ER(); const y = fn(x); if(!isFinite(y)) throw ER(); const r = CX.fromNum(y); if(!r) throw ER(); r.ap = r.ap || f.ap; return r; };
+  const fnApply = (name, a)=>{
+    switch(name){
+      case 'sin(': return viaNum(a, x=> Math.sin(rad(x)));
+      case 'cos(': return viaNum(a, x=> Math.cos(rad(x)));
+      case 'tan(': { const x = num(a); if(deg && Math.abs(((x % 180) + 180) % 180 - 90) < 1e-12) throw ER(); return viaNum(a, y=> Math.tan(rad(y))); }
+      case 'sin⁻¹(': return viaNum(a, x=> dd(Math.asin(x)), x=> x >= -1 && x <= 1);
+      case 'cos⁻¹(': return viaNum(a, x=> dd(Math.acos(x)), x=> x >= -1 && x <= 1);
+      case 'tan⁻¹(': return viaNum(a, x=> dd(Math.atan(x)));
+      case 'ln(': return viaNum(a, Math.log, x=> x > 0);
+      case 'log(': return viaNum(a, Math.log10, x=> x > 0);
+      case 'log₂(': return viaNum(a, Math.log2, x=> x > 0);
+      case 'abs(': return CX.abs(a);
+      case '√(': return ok(CX.sqrt(a));
+      case '∛(': { const x = num(a), r = Math.round(Math.cbrt(x)); if(CX.isInt(a) && BigInt(r) ** 3n === a.n) return CX.mk(BigInt(r), 1n, a.ap); return viaNum(a, Math.cbrt); }
+    }
+    throw ER();
+  };
+  const power = (a, b)=>{
+    if(CX.isInt(b) && b.n >= -10000n && b.n <= 10000n) return ok(CX.pow(a, b.n));
+    const x = num(a), y = num(b); if(x === 0 && y < 0) throw ER(); if(x < 0) throw ER();
+    const r = CX.fromNum(Math.pow(x, y)); if(!r) throw ER(); r.ap = true; return r;
+  };
+  function parseExpr(){
+    let L = parseTerm();
+    while(peek() === '+' || peek() === '−' || peek() === '-'){
+      const op = toks[i++], R = parseTerm();
+      const rv = R.pct ? CX.mul(L.v, R.v) : R.v;                              // 200 + 10 % = 220
+      L = {v: op === '+' ? CX.add(L.v, rv) : CX.sub(L.v, rv), pct: false};
+    }
+    return L;
+  }
+  function parseTerm(){
+    let L = parseUnary();
+    for(;;){
+      const tk = peek();
+      if(tk === '×' || tk === '*'){ i++; const R = parseUnary(); L = {v: CX.mul(L.v, R.v), pct: false}; }
+      else if(tk === '÷' || tk === '/'){ i++; const R = parseUnary(); L = {v: ok(CX.div(L.v, R.v)), pct: false}; }
+      else if(startsPrimary(tk)){ const R = parseUnary(); L = {v: CX.mul(L.v, R.v), pct: false}; }     // 2(3+4), 2π
+      else break;
+    }
+    return L;
+  }
+  function parseUnary(){
+    const tk = peek();
+    if(tk === '−' || tk === '-'){ i++; const r = parseUnary(); return {v: CX.neg(r.v), pct: false}; }
+    if(tk === '+'){ i++; return parseUnary(); }
+    return parsePower();
+  }
+  function parsePower(){
+    const b = parsePostfix();
+    if(peek() === '^'){ i++; const e = parseUnary(); return {v: power(b.v, e.v), pct: false}; }
+    return b;
+  }
+  function parsePostfix(){
+    let r = parsePrimary();
+    for(;;){
+      const tk = peek();
+      if(tk === '²'){ i++; r = {v: CX.mul(r.v, r.v), pct: false}; }
+      else if(tk === '⁻¹'){ i++; r = {v: ok(CX.div(CX.mk(1n, 1n, r.v.ap), r.v)), pct: false}; }
+      else if(tk === '!'){ i++; r = {v: ok(CX.fact(r.v)), pct: false}; }
+      else if(tk === '%'){ i++; r = {v: CX.div(r.v, CX.mk(100n)), pct: true}; }
+      else break;
+    }
+    return r;
+  }
+  function parsePrimary(){
+    const tk = toks[i++];
+    if(tk === undefined) throw ER();
+    if(/^[\d.,]/.test(tk)) return {v: ok(CX.parse(tk)), pct: false};
+    if(tk === 'π'){ const f = CX.parse(ENG_PI); f.ap = true; return {v: f, pct: false}; }
+    if(tk === 'e'){ const f = CX.parse(ENG_E); f.ap = true; return {v: f, pct: false}; }
+    if(tk === '('){ const r = parseExpr(); if(peek() === ')') i++; return {v: r.v, pct: false}; }
+    if(/\($/.test(tk)){ const r = parseExpr(); if(peek() === ')') i++; return {v: fnApply(tk, r.v), pct: false}; }
+    throw ER();
+  }
+  const r = parseExpr(); if(i < toks.length) throw ER();
+  return r.v;
+}
+// the expression may be unfinished: close brackets, drop a trailing operator
+function engPrep(e){
+  let s = e.replace(/[+\-−×÷^*\/]+$/, '');
+  let open = 0; for(const ch of s.replace(/(sin⁻¹|cos⁻¹|tan⁻¹|sin|cos|tan|ln|log₂|log|abs|√|∛)\(/g, '(')){ if(ch === '(') open++; else if(ch === ')') open--; }
+  while(open-- > 0) s += ')';
+  return s;
+}
+var CENG = {expr: '', hist: [], deg: false, inv: false, fresh: false, last: null};
+(function engLoad(){ try{ const s = JSON.parse(localStorage.getItem('calcEng1') || 'null'); if(s){ CENG.hist = Array.isArray(s.hist) ? s.hist.slice(-200) : []; CENG.deg = !!s.deg; CENG.expr = typeof s.expr === 'string' ? s.expr : ''; } }catch(e){} })();
+function engSave(){ try{ localStorage.setItem('calcEng1', JSON.stringify({hist: CENG.hist.slice(-200), deg: CENG.deg, expr: CENG.expr})); }catch(e){} }
+function engAnsExpr(f){                                                     // the result as text that can go back into an expression, exactly
+  const p = CX.dec(f, 1000); if(!p.per && !p.trunc) return (p.neg ? '(−' : '') + p.int + (p.pre ? '.' + p.pre : '') + (p.neg ? ')' : '');
+  return '(' + (f.n < 0n ? '−' : '') + (f.n < 0n ? -f.n : f.n) + '÷' + f.d + ')';
+}
+function engTry(expr){ try{ return {f: engEval(engPrep(expr), CENG.deg)}; }catch(e){ return {err: true}; } }
+function engKey(k){
+  const E = CENG, endsOp = ()=> /[\d.πe)²!%¹]$/.test(E.expr);
+  const startNew = ()=>{ if(E.fresh){ E.expr = ''; E.fresh = false; } };
+  if(/^\d$/.test(k)){ startNew(); E.expr += k; }
+  else if(k === ','){ startNew(); const m = /[\d.]*$/.exec(E.expr)[0]; if(m.indexOf('.') < 0) E.expr += (m === '' ? '0.' : '.'); }
+  else if(k === '+' || k === '-' || k === '×' || k === '÷' || k === '^'){
+    const op = k === '-' ? '−' : k;
+    if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); }
+    E.fresh = false;
+    if(E.expr === ''){ if(op === '−') E.expr = '−'; }
+    else if(/[+−×÷^]$/.test(E.expr)){ E.expr = E.expr.slice(0, -1) + op; }
+    else E.expr += op;
+  }
+  else if(k === 'PAR'){
+    startNew(); const flat = E.expr.replace(/(sin⁻¹|cos⁻¹|tan⁻¹|sin|cos|tan|ln|log₂|log|abs|√|∛)\(/g, '(');
+    let open = 0; for(const ch of flat){ if(ch === '(') open++; else if(ch === ')') open--; }
+    E.expr += (open > 0 && endsOp()) ? ')' : '(';
+  }
+  else if(k === 'SIN' || k === 'COS' || k === 'TAN' || k === 'LN' || k === 'LOG' || k === 'SQRT' || k === 'ABS'){
+    startNew();
+    const nm = {SIN: E.inv ? 'sin⁻¹(' : 'sin(', COS: E.inv ? 'cos⁻¹(' : 'cos(', TAN: E.inv ? 'tan⁻¹(' : 'tan(', LN: 'ln(', LOG: E.inv ? 'log₂(' : 'log(', SQRT: E.inv ? '∛(' : '√(', ABS: 'abs('}[k];
+    if(k === 'ABS' && E.inv){ if(endsOp()) E.expr += '!'; } else E.expr += nm;
+  }
+  else if(k === 'PI'){ startNew(); E.expr += 'π'; }
+  else if(k === 'E'){ startNew(); E.expr += 'e'; }
+  else if(k === 'EXP'){ startNew(); E.expr += 'e^('; }
+  else if(k === 'SQ'){ if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); E.fresh = false; } if(/[\d.πe)²!%¹]$/.test(E.expr)) E.expr += '²'; }
+  else if(k === 'INVX'){ if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); E.fresh = false; } if(/[\d.πe)²!%¹]$/.test(E.expr)) E.expr += '⁻¹'; }
+  else if(k === '%'){ if(/[\d.πe)²!%¹]$/.test(E.expr)) E.expr += '%'; }
+  else if(k === 'NEG'){
+    startNew(); const m = /(\(−)?([\d.]+)$/.exec(E.expr);
+    if(m && m[1]) E.expr = E.expr.slice(0, -m[0].length) + m[2]; else if(m) E.expr = E.expr.slice(0, -m[2].length) + '(−' + m[2]; else if(E.expr === '' || /[+−×÷^(]$/.test(E.expr)) E.expr += '(−';
+  }
+  else if(k === 'LP'){ startNew(); E.expr += '('; }
+  else if(k === 'RP'){ E.expr += ')'; }
+  else if(k === '!'){ if(endsOp()) E.expr += '!'; }
+  else if(k === 'INV'){ E.inv = !E.inv; }
+  else if(k === 'DEG'){ E.deg = !E.deg; }
+  else if(k === 'AC'){ E.expr = ''; E.fresh = false; E.last = null; }
+  else if(k === 'BS'){ if(E.fresh){ E.expr = ''; E.fresh = false; E.last = null; } else E.expr = E.expr.replace(/(sin⁻¹\(|cos⁻¹\(|tan⁻¹\(|sin\(|cos\(|tan\(|ln\(|log₂\(|log\(|abs\(|√\(|∛\(|⁻¹|[\s\S])$/, ''); }
+  else if(k === '='){
+    if(E.expr !== '' && !E.fresh){
+      const r = engTry(E.expr);
+      E.last = r;
+      if(!r.err){ const shown = engPrep(E.expr); E.hist.push({e: shown, r: cxFmt(r.f).text, f: r.f.n + '/' + r.f.d, ap: r.f.ap}); if(E.hist.length > 200) E.hist.shift(); E.fresh = true; }
+    }
+  }
+  engSave(); if(typeof calcRelabel === 'function') calcRelabel(); calcPaint();
+}
+// ---- the tape: rows {k:'n',op,v} number (decimal text, exact), {k:'s',v} sum ("n/d"), {k:'x'} start of a new calculation
+function calcFrac(v){ return CX.parse(v); }
+function calcTotalFrac(){
   let s = 0; for(let i = CALC.rows.length - 1; i >= 0; i--) if(CALC.rows[i].k === 'x'){ s = i + 1; break; }
-  let T = 0, st = false;
+  let T = CX.mk(0n), st = false;
   for(let i = s; i < CALC.rows.length; i++){
     const r = CALC.rows[i]; if(r.k !== 'n') continue;
-    if(!st){ T = r.op === '-' ? -r.v : r.v; st = true; continue; }
-    if(r.op === '+') T += r.v; else if(r.op === '-') T -= r.v; else if(r.op === '×') T *= r.v; else if(r.op === '÷') T = r.v === 0 ? T : T / r.v;
+    const v = calcFrac(r.v); if(!v) continue;
+    if(!st){ T = r.op === '-' ? CX.neg(v) : v; st = true; continue; }
+    if(r.op === '+') T = CX.add(T, v); else if(r.op === '-') T = CX.sub(T, v); else if(r.op === '×') T = CX.mul(T, v); else if(r.op === '÷'){ const q = CX.div(T, v); if(q) T = q; }
   }
-  return calcRound(T);
+  return T;
 }
-function calcCommit(){ const v = parseFloat(CALC.cur); CALC.cur = ''; if(isFinite(v)) CALC.rows.push({k: 'n', op: CALC.pend, v}); }
-function calcCurVal(){ const v = CALC.cur !== '' ? parseFloat(CALC.cur) : calcTotal(); return isFinite(v) ? v : 0; }
+const calcTotal = ()=> CX.toNum(calcTotalFrac());
+function calcCommit(){ const f = calcFrac(CALC.cur); const cur = CALC.cur; CALC.cur = ''; if(f) CALC.rows.push({k: 'n', op: CALC.pend, v: cur}); }
+function calcCurFrac(){ const f = CALC.cur !== '' ? calcFrac(CALC.cur) : calcTotalFrac(); return f || CX.mk(0n); }
+const calcCurVal = ()=> CX.toNum(calcCurFrac());
+const calcFracStr = f=> f.n + '/' + f.d;
 function calcKey(k){
-  if(/^\d$/.test(k)){ if(CALC.cur.replace(/[-.]/g, '').length < 15) CALC.cur = (CALC.cur === '0' ? '' : CALC.cur) + k; }
-  else if(k === ','){ if(CALC.cur.indexOf('.') < 0) CALC.cur = (CALC.cur || '0') + '.'; }
-  else if(k === '+' || k === '-' || k === '×' || k === '÷'){ if(CALC.cur !== '') calcCommit(); CALC.pend = k; }
-  else if(k === '='){ if(CALC.cur !== '') calcCommit(); const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') CALC.rows.push({k: 's', v: calcTotal()}); CALC.pend = '+'; }
-  else if(k === '%'){ const v = parseFloat(CALC.cur); if(isFinite(v)){ const has = CALC.rows.some(r=> r.k === 'n'); CALC.cur = String(calcRound(has ? calcTotal() * v / 100 : v / 100)); } }
-  else if(k === 'AC'){ CALC.cur = ''; CALC.pend = '+'; const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k !== 'x') CALC.rows.push({k: 'x'}); }
-  else if(k === 'BS'){ if(CALC.cur !== '') CALC.cur = CALC.cur.slice(0, -1); else if(CALC.rows.length){ const r = CALC.rows.pop(); if(r.k === 'n') CALC.pend = r.op; } }
-  else if(k === 'MC') CALC.mem = 0;
-  else if(k === 'M+') CALC.mem = calcRound(CALC.mem + calcCurVal());
-  else if(k === 'M-') CALC.mem = calcRound(CALC.mem - calcCurVal());
-  else if(k === 'MR') CALC.cur = String(calcRound(CALC.mem));
+  try{
+    if(/^\d$/.test(k)){ if(CALC.cur.indexOf('/') >= 0) CALC.cur = ''; if(CALC.cur.replace(/[-.]/g, '').length < 20000) CALC.cur = (CALC.cur === '0' ? '' : CALC.cur) + k; }
+    else if(k === ','){ if(CALC.cur.indexOf('/') >= 0) CALC.cur = ''; if(CALC.cur.indexOf('.') < 0) CALC.cur = (CALC.cur || '0') + '.'; }
+    else if(k === '+' || k === '-' || k === '×' || k === '÷'){ if(CALC.cur !== '') calcCommit(); CALC.pend = k; }
+    else if(k === '='){ if(CALC.cur !== '') calcCommit(); const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') CALC.rows.push({k: 's', v: calcFracStr(calcTotalFrac())}); CALC.pend = '+'; }
+    else if(k === '%'){ const v = calcFrac(CALC.cur); if(v){ const has = CALC.rows.some(r=> r.k === 'n'); const r = CX.div(has ? CX.mul(calcTotalFrac(), v) : v, CX.mk(100n)); const p = CX.dec(r, 400); CALC.cur = (!p.per && !p.trunc) ? (p.neg ? '-' : '') + p.int + (p.pre ? '.' + p.pre : '') : calcFracStr(r); } }
+    else if(k === 'AC'){ CALC.cur = ''; CALC.pend = '+'; const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k !== 'x') CALC.rows.push({k: 'x'}); }
+    else if(k === 'BS'){ if(CALC.cur !== ''){ CALC.cur = CALC.cur.indexOf('/') >= 0 ? '' : CALC.cur.slice(0, -1); } else if(CALC.rows.length){ const r = CALC.rows.pop(); if(r.k === 'n') CALC.pend = r.op; } }
+    else if(k === 'MC') CALC.mem = '0';
+    else if(k === 'M+') CALC.mem = calcFracStr(CX.add(calcFrac(CALC.mem) || CX.mk(0n), calcCurFrac()));
+    else if(k === 'M-') CALC.mem = calcFracStr(CX.sub(calcFrac(CALC.mem) || CX.mk(0n), calcCurFrac()));
+    else if(k === 'MR'){ const m = calcFrac(CALC.mem) || CX.mk(0n), p = CX.dec(m, 400); CALC.cur = (!p.per && !p.trunc) ? (p.neg ? '-' : '') + p.int + (p.pre ? '.' + p.pre : '') : calcFracStr(m); }
+  }catch(e){ /* a number too long for the engine: the key is ignored */ }
   calcSaveTape(); calcPaint();
 }
-function calcTyped(cur){                                           // the number being typed, with thousands spaces and the local decimal mark
-  const neg = cur[0] === '-', s = neg ? cur.slice(1) : cur, p = s.split('.'), dec = (1.1).toLocaleString(LOCALE).replace(/\d/g, '') || ',';
-  return (neg ? '-' : '') + new Intl.NumberFormat(LOCALE, {maximumFractionDigits: 0}).format(+p[0] || 0) + (p.length > 1 ? dec + p[1] : '');
+function calcTyped(cur){                                           // the number being typed, with groups of three digits and the local decimal mark; "n/d" shows as a decimal with its period
+  if(cur.indexOf('/') >= 0){ const f = calcFrac(cur); return f ? cxFmt(f).html : ''; }
+  const neg = cur[0] === '-', s = neg ? cur.slice(1) : cur, p = s.split('.');
+  return esc((neg ? '-' : '') + CX.group(p[0] || '0') + (p.length > 1 ? CX.dsep + p[1] : ''));
 }
+function calcMemOn(){ const m = calcFrac(CALC.mem); return !!(m && m.n !== 0n); }
+function calcFitDisp(el, len){ el.style.fontSize = len > 120 ? '.9rem' : len > 60 ? '1.1rem' : len > 30 ? '1.35rem' : len > 14 ? '1.6rem' : ''; }
 function calcPaint(){
-  const tp = $c('cTape'); let html = '';
-  CALC.rows.forEach(r=>{
-    if(r.k === 'x') html += '<hr>';
-    else if(r.k === 'n') html += '<div class="cr' + (r.op === '-' ? ' neg' : '') + '"><i>' + r.op + '</i><span>' + calcFmt(r.v) + '</span></div>';
-    else html += '<div class="cr sum"><i>=</i><span>' + calcFmt(r.v) + '</span></div>';
-  });
-  html += '<div class="cr cur' + (CALC.pend === '-' ? ' neg' : '') + '"><i>' + CALC.pend + '</i><span>' + (CALC.cur !== '' ? calcTyped(CALC.cur) : '') + '</span></div>';
+  const tp = $c('cTape'), eng = CALC.mode === 'e'; let html = '', note = '', disp = '';
+  if(eng){
+    CENG.hist.forEach(h=>{ html += '<div class="ce"><div class="ex">' + esc(h.e) + '</div><div class="rs">= ' + esc(h.r).replace(/\(([0-9]+)\)/, '<span class="cpd">($1)</span>') + '</div></div>'; });
+    let r = null;
+    if(CENG.fresh && CENG.last && !CENG.last.err){ r = cxFmt(CENG.last.f); disp = r.html; }
+    else {
+      disp = CENG.expr === '' ? '0' : esc(CENG.expr);
+      if(CENG.expr !== ''){ const t0 = engTry(CENG.expr); if(!t0.err){ const lit = /^[\d.]+$/.test(CENG.expr); if(!lit){ r = cxFmt(t0.f); disp += '<span class="cprev">= ' + r.html + '</span>'; } } else if(CENG.last && CENG.last.err) disp += '<span class="cprev err">' + esc(t('calc_err')) + '</span>'; }
+    }
+    note = cxNote(r);
+  } else {
+    CALC.rows.forEach(r=>{
+      const f = calcFrac(r.v);
+      if(r.k === 'x') html += '<hr>';
+      else if(r.k === 'n') html += '<div class="cr' + (r.op === '-' ? ' neg' : '') + '"><i>' + r.op + '</i><span>' + (f ? cxFmt(f, {min: 2}).html : '') + '</span></div>';
+      else html += '<div class="cr sum"><i>=</i><span>' + (f ? cxFmt(f, {min: 2}).html : '') + '</span></div>';
+    });
+    html += '<div class="cr cur' + (CALC.pend === '-' ? ' neg' : '') + '"><i>' + CALC.pend + '</i><span>' + (CALC.cur !== '' ? calcTyped(CALC.cur) : '') + '</span></div>';
+    let r = null;
+    if(CALC.cur !== '' && CALC.cur.indexOf('/') < 0) disp = calcTyped(CALC.cur); else { r = cxFmt(CALC.cur !== '' ? calcCurFrac() : calcTotalFrac(), {min: 2}); disp = r.html; }
+    note = cxNote(r);
+  }
   tp.innerHTML = html; tp.scrollTop = tp.scrollHeight;
-  $c('cDisp').textContent = CALC.cur !== '' ? calcTyped(CALC.cur) : calcFmt(calcTotal());
-  $c('cMem').textContent = CALC.mem !== 0 ? 'M' : '';
+  const dEl = $c('cDisp'); dEl.innerHTML = disp; calcFitDisp(dEl, dEl.textContent.length);
+  const pn = $c('cPer'); pn.textContent = note; pn.hidden = !note;
+  $c('cMem').textContent = !eng && calcMemOn() ? 'M' : '';
+}
+function calcDispText(){
+  if(CALC.mode === 'e'){ if(CENG.fresh && CENG.last && !CENG.last.err) return cxFmt(CENG.last.f).text; const t0 = CENG.expr !== '' ? engTry(CENG.expr) : null; return t0 && !t0.err ? cxFmt(t0.f).text : CENG.expr; }
+  if(CALC.cur !== '' && CALC.cur.indexOf('/') < 0) return $c('cDisp').textContent;
+  return cxFmt(CALC.cur !== '' ? calcCurFrac() : calcTotalFrac(), {min: 2}).text;
 }
 function calcText(){
-  const out = []; CALC.rows.forEach(r=>{ if(r.k === 'x') out.push(''); else if(r.k === 'n') out.push(r.op + ' ' + calcFmt(r.v)); else out.push('= ' + calcFmt(r.v)); });
-  if(CALC.cur !== '') out.push(CALC.pend + ' ' + calcTyped(CALC.cur)); else { const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') out.push('= ' + calcFmt(calcTotal())); }
+  if(CALC.mode === 'e'){ const out = CENG.hist.map(h=> h.e + ' = ' + h.r); if(CENG.expr !== '' && !CENG.fresh) out.push(CENG.expr); return out.join('\n').trim(); }
+  const out = []; CALC.rows.forEach(r=>{ const f = calcFrac(r.v), x = f ? cxFmt(f, {min: 2}).text : ''; if(r.k === 'x') out.push(''); else if(r.k === 'n') out.push(r.op + ' ' + x); else out.push('= ' + x); });
+  if(CALC.cur !== '') out.push(CALC.pend + ' ' + $c('cTape').querySelector('.cr.cur span').textContent); else { const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') out.push('= ' + cxFmt(calcTotalFrac(), {min: 2}).text); }
   return out.join('\n').trim();
 }
 function calcCopyText(txt, btn){
@@ -12455,39 +12744,68 @@ function calcCopyText(txt, btn){
 }
 function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); }
 (function calcInit(){
-  const keys = [['AC', 'AC', 'ac'], ['BS', '⌫', 'bs'], ['MR', 'MR', 'fn'], ['PICK', '📅', 'fn'],
+  const dm = (1.1).toLocaleString(LOCALE).replace(/\d/g, '') || ',';
+  const KS = [['AC', 'AC', 'ac'], ['BS', '⌫', 'bs'], ['MR', 'MR', 'fn'], ['PICK', '📅', 'fn'],
     ['M+', 'M+', 'fn'], ['M-', 'M-', 'fn'], ['MC', 'MC', 'fn'], ['÷', '÷', 'fn'],
     ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['×', '×', 'fn'],
     ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['-', '−', 'fn'],
     ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['+', '+', 'fn'],
-    ['0', '0', ''], [',', (1.1).toLocaleString(LOCALE).replace(/\d/g, '') || ',', ''], ['%', '%', 'fn'], ['=', '=', 'fn']];
+    ['0', '0', ''], [',', dm, ''], ['%', '%', 'fn'], ['=', '=', 'fn']];
+  const KE = [['INV', '⇆', 'fn'], ['DEG', '', 'fn'], ['SQRT', '√', 'fn'], ['ABS', '|x|', 'fn'],
+    ['SIN', 'sin', 'fn'], ['COS', 'cos', 'fn'], ['TAN', 'tan', 'fn'], ['PI', 'π', 'fn'],
+    ['LN', 'ln', 'fn'], ['LOG', 'log', 'fn'], ['INVX', '1/x', 'fn'], ['E', 'e', 'fn'],
+    ['EXP', 'eˣ', 'fn'], ['SQ', 'x²', 'fn'], ['^', 'xʸ', 'fn'], ['NEG', '+/−', 'fn'],
+    ['AC', 'C', 'ac'], ['BS', '⌫', 'bs'], ['%', '%', 'fn'], ['÷', '÷', 'fn'],
+    ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['×', '×', 'fn'],
+    ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['-', '−', 'fn'],
+    ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['+', '+', 'fn'],
+    ['PAR', '( )', 'fn'], ['0', '0', ''], [',', dm, ''], ['=', '=', 'fn']];
   const kp = $c('cKeys');
-  keys.forEach(([k, lab, cls])=>{
-    const b = document.createElement('button'); b.type = 'button'; if(cls) b.className = cls;
-    if(k === 'PICK'){ b.innerHTML = '<span>📅</span><small>' + esc(t('calc_pick')) + '</small>'; b.onclick = ()=> calMenuOpen(()=> pkOpen()); }
-    else {
-      b.textContent = lab;
-      // fire on the touch itself (a click is dropped when the finger moves a little); the click that follows is ignored
-      b.addEventListener('pointerdown', e=>{ if(e.pointerType === 'mouse' && e.button !== 0) return; b._pd = Date.now(); calcKey(k); });
-      b.addEventListener('click', e=>{ if(b._pd && Date.now() - b._pd < 800 && e.detail !== 0){ b._pd = 0; return; } calcKey(k); });   // keyboard activation (detail 0) still works
-    }
-    kp.appendChild(b);
+  window.calcDo = k=>{ if(CALC.mode === 'e') engKey(k); else calcKey(k); };
+  // labels that depend on the state (inverse / degrees)
+  window.calcRelabel = ()=>{
+    if(CALC.mode !== 'e') return;
+    const L = {SIN: CENG.inv ? 'sin⁻¹' : 'sin', COS: CENG.inv ? 'cos⁻¹' : 'cos', TAN: CENG.inv ? 'tan⁻¹' : 'tan', LOG: CENG.inv ? 'log₂' : 'log', SQRT: CENG.inv ? '∛' : '√', ABS: CENG.inv ? 'n!' : '|x|', DEG: CENG.deg ? 'Deg' : 'Rad'};
+    kp.querySelectorAll('button[data-k]').forEach(b=>{ const k = b.dataset.k; if(L[k] != null) b.textContent = L[k]; if(k === 'INV') b.classList.toggle('on', CENG.inv); });
+  };
+  window.calcBuildKeys = ()=>{
+    kp.innerHTML = ''; $c('calcOv').querySelector('.cw').classList.toggle('eng', CALC.mode === 'e');
+    (CALC.mode === 'e' ? KE : KS).forEach(([k, lab, cls])=>{
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; if(cls) b.className = cls;
+      if(k === 'PICK'){ b.innerHTML = '<span>📅</span><small>' + esc(t('calc_pick')) + '</small>'; b.onclick = ()=> calMenuOpen(()=> pkOpen()); }
+      else {
+        b.textContent = lab;
+        // fire on the touch itself (a click is dropped when the finger moves a little); the click that follows is ignored
+        b.addEventListener('pointerdown', e=>{ if(e.pointerType === 'mouse' && e.button !== 0) return; b._pd = Date.now(); calcDo(k); });
+        b.addEventListener('click', e=>{ if(b._pd && Date.now() - b._pd < 800 && e.detail !== 0){ b._pd = 0; return; } calcDo(k); });   // keyboard activation (detail 0) still works
+      }
+      kp.appendChild(b);
+    });
+    $c('cMode').querySelectorAll('button').forEach(b=> b.classList.toggle('on', b.dataset.m === CALC.mode));
+    calcRelabel();
+  };
+  $c('cMode').querySelectorAll('button').forEach(b=>{
+    b.textContent = t(b.dataset.m === 'e' ? 'calc_m_eng' : 'calc_m_simple');
+    b.onclick = ()=>{ CALC.mode = b.dataset.m; prefs.__calcMode = CALC.mode; savePrefs(); calcBuildKeys(); calcPaint(); };
   });
+  calcBuildKeys();
   $c('cTitle').textContent = t('calc_btn');
   $c('cBtnCopy').title = t('calc_copy'); $c('cBtnShare').title = t('calc_share'); $c('cBtnMail').title = t('calc_share'); $c('cBtnClr').title = t('calc_clear');
   $c('cBtnClose').onclick = closeCalc;
   $c('cBtnCopy').onclick = e=> calcCopyText(calcText(), e.currentTarget);
-  $c('cDispCopy').onclick = e=> calcCopyText(calcFmt(calcCurVal()).replace(/\s/g, ' '), e.currentTarget);
+  $c('cDispCopy').onclick = e=> calcCopyText(calcDispText().replace(/\s/g, ' '), e.currentTarget);
   $c('cBtnShare').onclick = ()=>{ const txt = calcText(); if(navigator.share){ navigator.share({title: t('calc_btn'), text: txt}).catch(()=>{}); } else calcCopyText(txt, $c('cBtnShare')); };
   $c('cBtnMail').onclick = ()=>{ location.href = 'mailto:?subject=' + encodeURIComponent(t('calc_btn')) + '&body=' + encodeURIComponent(calcText()); };
-  $c('cBtnClr').onclick = ()=>{ calAsk(t('calc_confirm'), ()=>{ CALC.rows = []; CALC.cur = ''; CALC.pend = '+'; calcSaveTape(); calcPaint(); }); };
+  $c('cBtnClr').onclick = ()=>{ calAsk(t('calc_confirm'), ()=>{ if(CALC.mode === 'e'){ CENG.hist = []; CENG.expr = ''; CENG.fresh = false; CENG.last = null; engSave(); } else { CALC.rows = []; CALC.cur = ''; CALC.pend = '+'; calcSaveTape(); } calcPaint(); }); };
   document.addEventListener('keydown', e=>{                          // the keyboard of the computer
     if($c('calcOv').hidden || !$c('calcPick').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     if(e.target && e.target.tagName === 'INPUT') return;
     const k = e.key;
-    if(/^\d$/.test(k)) calcKey(k); else if(k === '.' || k === ',') calcKey(','); else if(k === '+' || k === '-') calcKey(k);
-    else if(k === '*' || k === 'x') calcKey('×'); else if(k === '/') calcKey('÷'); else if(k === '%') calcKey('%');
-    else if(k === 'Enter' || k === '=') calcKey('='); else if(k === 'Backspace') calcKey('BS'); else if(k === 'Delete') calcKey('AC');
+    if(/^\d$/.test(k)) calcDo(k); else if(k === '.' || k === ',') calcDo(','); else if(k === '+' || k === '-') calcDo(k);
+    else if(k === '*' || k === 'x') calcDo('×'); else if(k === '/') calcDo('÷'); else if(k === '%') calcDo('%');
+    else if(CALC.mode === 'e' && k === '^') calcDo('^'); else if(CALC.mode === 'e' && k === '!') calcDo('!');
+    else if(CALC.mode === 'e' && k === '(') calcDo('LP'); else if(CALC.mode === 'e' && k === ')') calcDo('RP');
+    else if(k === 'Enter' || k === '=') calcDo('='); else if(k === 'Backspace') calcDo('BS'); else if(k === 'Delete') calcDo('AC');
     else if(k === 'Escape') closeCalc(); else return;
     e.preventDefault();
   });
@@ -12953,7 +13271,7 @@ function calcMainPaint(){
   $c('pkHint').textContent = t('calc_hint'); $c('pkAdd').textContent = t('calc_tocalc'); $c('calcRepAdd').textContent = t('calc_tocalc');
   const shift = k=>{ const d = new Date(PK.y, PK.m + k, 1); PK.y = d.getFullYear(); PK.m = d.getMonth(); pkRender(); };
   $c('pkPrev').onclick = ()=> shift(-1); $c('pkNext').onclick = ()=> shift(1); $c('pkClose').onclick = pkClose;
-  const put = S=>{ CALC.cur = String(S.sum); CALC.pend = CALC.pend || '+'; calcSaveTape(); };
+  const put = S=>{ CALC.cur = String(calcRound(S.sum)); CALC.pend = CALC.pend || '+'; calcSaveTape(); };
   $c('calcRepHint').textContent = t('calc_hint'); $c('pkClr').textContent = t('calc_reset'); $c('calcRepClr').textContent = t('calc_reset');
   $c('pkClr').onclick = ()=>{ PK.set.clear(); PK.last = null; selPaint(PK, '#pkGrid'); pkReport(); };
   $c('calcRepClr').onclick = ()=>{ SELM.set.clear(); SELM.last = null; calcMainPaint(); };
