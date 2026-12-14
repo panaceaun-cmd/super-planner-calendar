@@ -183,6 +183,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .ckeys button.fn{background:var(--c-fn);}
 .ckeys button.ac{background:#b9612b; color:#fff;}
 .ckeys button.bs{background:#6c85a0; color:#fff;}
+.ckeys button{touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
 .ckeys button:active{filter:brightness(.88);}
 .ckeys button small{font-size:.58rem; font-weight:600; margin-top:2px; text-align:center; line-height:1.05;}
 #calcPick .grid7{padding:6px 10px; flex:0 0 auto;}
@@ -11703,6 +11704,14 @@ function ruleDate(rule, y, refISO){
   if((mt = /^B:(\d\d)-(\d\d):(\d)$/.exec(rule))){      // last given weekday (0 = Sunday) strictly before a month-day, e.g. the Monday before 25 May
     const t0 = new Date(y, +mt[1]-1, +mt[2]); t0.setDate(t0.getDate() - (((t0.getDay() - (+mt[3])) + 7) % 7 || 7)); return t0;
   }
+  if((mt = /^W:(\d\d)-(\d\d):(\d)$/.exec(rule))){      // first given weekday (0 = Monday ... 6 = Sunday, as in the N rule) on or after a month-day, e.g. Iceland: the first Thursday on or after 19 April
+    const t0 = new Date(y, +mt[1]-1, +mt[2]); t0.setDate(t0.getDate() + (((+mt[3]+1)%7 - t0.getDay() + 7) % 7)); return t0;
+  }
+  if(rule==='SJ'){      // Iceland, Seamen's Day (Sjomannadagurinn): the first Sunday of June, one week later when that Sunday is Whit Sunday
+    const d0 = new Date(y, 5, 1 + (7 - new Date(y, 5, 1).getDay()) % 7), pe = easterDate(y); pe.setDate(pe.getDate() + 49);
+    if(d0.getTime() === pe.getTime()) d0.setDate(d0.getDate() + 7);
+    return d0;
+  }
   if(rule==='S2'){      // 2 January in Scotland: the substitute day falls after the substituted 1 January (Mon 3 Jan when 1 Jan is Sunday, Mon 4 Jan when 2 Jan is Saturday, Tue 4 Jan when 2 Jan is Sunday)
     const j1 = new Date(y, 0, 1).getDay(), j2 = new Date(y, 0, 2).getDay();
     if(j1===0) return new Date(y, 0, 3);
@@ -12427,7 +12436,12 @@ function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value
   keys.forEach(([k, lab, cls])=>{
     const b = document.createElement('button'); b.type = 'button'; if(cls) b.className = cls;
     if(k === 'PICK'){ b.innerHTML = '<span>📅</span><small>' + esc(t('calc_pick')) + '</small>'; b.onclick = ()=> calMenuOpen(()=> pkOpen()); }
-    else { b.textContent = lab; b.onclick = ()=> calcKey(k); }
+    else {
+      b.textContent = lab;
+      // fire on the touch itself (a click is dropped when the finger moves a little); the click that follows is ignored
+      b.addEventListener('pointerdown', e=>{ if(e.pointerType === 'mouse' && e.button !== 0) return; b._pd = Date.now(); calcKey(k); });
+      b.addEventListener('click', e=>{ if(b._pd && Date.now() - b._pd < 800 && e.detail !== 0){ b._pd = 0; return; } calcKey(k); });   // keyboard activation (detail 0) still works
+    }
     kp.appendChild(b);
   });
   $c('cTitle').textContent = t('calc_btn');
@@ -16744,19 +16758,20 @@ function almOnceDate(a){                                             // today if
   if(d <= now) d.setDate(d.getDate() + 1);
   return clkIso(d);
 }
+const almAt = a=>{ const [h, m] = a.time.split(':').map(Number), d = new Date(a.date + 'T00:00:00'); d.setHours(h, m, 0, 0); return d; };     // the moment a one-time alarm rings
 function almSchedule(a){
   almCancel(a); sndPush('alm_' + a.id, a.snd);
+  if(a.on && !(a.days && a.days.length) && a.date && almAt(a) <= new Date()){ a.on = false; clkSave(); return; }   // a one-time alarm whose time has passed is switched off, never moved to the next day
   const B = clkB(); if(!B || !B.scheduleCustomReminder || !a.on) return;
   const title = a.label || t('clk_alarm'), sx = idSfx(a);
   if(a.days && a.days.length) a.days.forEach(d=> B.scheduleCustomReminder('alm_' + a.id + '_w' + d + sx, title, '', firstOnOrAfter(clkIso(new Date()), d), a.time, 'weekly', 0));
-  else { a.date = almOnceDate(a); B.scheduleCustomReminder('alm_' + a.id + sx, title, '', a.date, a.time, 'none', 0); }
+  else { if(!a.date) a.date = almOnceDate(a); B.scheduleCustomReminder('alm_' + a.id + sx, title, '', a.date, a.time, 'none', 0); clkSave(); }
 }
 function almExpire(){                                                // a one-time alarm that has rung switches itself off
   const now = new Date(); let ch = false;
   CLK.alarms.forEach(a=>{
     if(a.on && !(a.days && a.days.length) && a.date){
-      const [h, m] = a.time.split(':').map(Number), d = new Date(a.date + 'T00:00:00'); d.setHours(h, m, 0, 0);
-      if(d <= now){ a.on = false; ch = true; }
+      if(almAt(a) <= now){ a.on = false; ch = true; almCancel(a); }
     }
   });
   if(ch) clkSave();
@@ -16858,7 +16873,8 @@ function clkEnsure(){
   }
   return o;
 }
-document.addEventListener('visibilitychange', ()=>{ try{ if(!document.hidden && typeof CLK_VIEW !== 'undefined' && CLK_VIEW === 'list'){ const o = document.getElementById('clkOv'); if(o && !o.hidden && CLK_MODE === 'alarm') clkRender(); } }catch(e){} });
+document.addEventListener('visibilitychange', ()=>{ try{ if(!document.hidden && typeof almExpire === 'function' && almExpire() && typeof CLK_VIEW !== 'undefined' && CLK_VIEW === 'list'){ const o0 = document.getElementById('clkOv'); if(o0 && !o0.hidden && CLK_MODE === 'alarm') clkRender(); }
+  if(!document.hidden && typeof CLK_VIEW !== 'undefined' && CLK_VIEW === 'list'){ const o = document.getElementById('clkOv'); if(o && !o.hidden && CLK_MODE === 'alarm') clkRender(); } }catch(e){} });
 function clkOpen(mode){ CLK_MODE = mode || CLK_MODE; CLK_VIEW = 'list'; const o = clkEnsure(); o.hidden = false; o.scrollTop = 0; clkRender(); }
 function clkClose(){ const o = document.getElementById('clkOv'); if(o) o.hidden = true; clearInterval(CLK_SWT); CLK_SWT = null; }
 function clkRender(){
@@ -16893,7 +16909,7 @@ function clkRenderAlarms(body){
   }catch(e){}
   body.querySelector('#aAdd').onclick = ()=> clkAlarmForm(null);
   body.querySelectorAll('.main').forEach(e=>{ e.onclick = ()=> clkAlarmForm(CLK.alarms.find(a=>a.id === e.dataset.id)); });
-  body.querySelectorAll('[data-sw]').forEach(i=>{ i.onchange = ()=>{ const a = CLK.alarms.find(x=>x.id === i.dataset.sw); a.on = i.checked; almSchedule(a); clkSave(); clkRender(); }; });
+  body.querySelectorAll('[data-sw]').forEach(i=>{ i.onchange = ()=>{ const a = CLK.alarms.find(x=>x.id === i.dataset.sw); a.on = i.checked; if(a.on && !(a.days && a.days.length)) a.date = ''; almSchedule(a); clkSave(); clkRender(); }; });
 }
 function clkWheelsHTML(withSec){
   return '<div class="alarm" style="--c:var(--rojo)"><div class="wheels">'
@@ -17016,6 +17032,7 @@ clkLoad();
 })();
 
   // re-arm everything on start (the phone may have lost alarms, the clock/time zone may have changed)
+  almExpire();
   CLK.alarms.forEach(a=>{ if(a.on) almSchedule(a); else sndPush('alm_' + a.id, a.snd); });
   CLK.timers.forEach(tm=>{ if(tm.endAt && tm.endAt > Date.now()) tmrSchedule(tm); });
   document.addEventListener('keydown', e=>{ const o = document.getElementById('clkOv'); if(e.key === 'Escape' && o && !o.hidden) clkClose(); });
