@@ -740,7 +740,7 @@ html .vin .vcopy:active{opacity:.7;}
 #vlisten .vl-done{width:100%; padding:12px; border:none; border-radius:12px; background:#1fa23a; color:#fff; font-size:1.05rem; font-weight:800; cursor:pointer;}
 .vsetrow{background:rgba(30,100,200,.07); border-radius:12px; padding:6px 10px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px;}
 .vsetrow > label:first-child{flex:1 1 auto; margin:0; font-size:.8rem;}
-.vsetrow #fVoiceSecs{width:70px; flex:0 0 auto; font-size:1rem; font-weight:700; padding:3px 6px; margin:0;}
+.vsetrow .dsSecs{width:70px; flex:0 0 auto; font-size:1rem; font-weight:700; padding:3px 6px; margin:0;}
 .vsetrow .silent-row{flex:1 1 100%; margin:0; padding:0; font-size:.8rem; line-height:1.2;}
 html .vin .vmic.done{box-shadow:0 0 0 2px #1e9e45 !important; background:rgba(30,158,69,.18) !important;}
 /* own reminders in the day window: tap to change in place */
@@ -1349,6 +1349,7 @@ html .cal-head{margin:1.5px 0 2.5px !important;}
     <p id="notifStatus" style="font-size:.8rem;color:var(--muted);margin-top:8px;"></p>
     <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;">🔔 <span data-i18n="snd_h"></span></h4>
     <div id="sndHost"></div>
+    <div id="dictSetHost" style="margin-top:14px"></div>
     <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;" data-i18n="h_region"></h4>
     <div class="field"><select id="regionSel"><option value="" data-i18n="region_ph"></option></select></div>
     <h4 style="margin-top:24px;color:var(--muted);font-size:.8rem;text-transform:uppercase;" data-i18n="h_city"></h4>
@@ -13838,6 +13839,7 @@ function openPlanForm(existing, pre){
     <label class="silent-row"><input type="checkbox" id="plSilent"> <span>🔇 ${esc(t('sec_silent'))}</span></label>
     <div id="plSndHost"></div>
     ${isNew ? `<div class="field"><label for="plTpl">${esc(t('pl_tpl'))}</label><select id="plTpl"><option value="">—</option>${Object.keys(PLAN_TPL).map(k=>`<option value="${k}">${esc(t(PLAN_TPL[k].label || PLAN_TPL[k].name))}</option>`).join('')}</select></div>` : ''}
+    ${dictSetHTML()}
     <div class="field"><label for="plTitle">${esc(t('f_title'))}</label><div class="vin"><input type="text" id="plTitle"><button type="button" class="vmic" data-for="plTitle" aria-label="🎤 ${esc(t('f_title'))}" title="🎤">${MIC}</button></div></div>
     <div class="field two"><div><label for="plStart">${esc(t('pl_start'))}</label><input type="date" id="plStart"></div><div><label for="plEnd">${esc(t('pl_end'))}</label><input type="date" id="plEnd"></div></div>
     <div class="field two"><div><label for="plTs">${esc(t('pl_start'))} · ${esc(t('f_time'))}</label><input type="time" id="plTs"></div><div><label for="plTe">${esc(t('pl_end'))} · ${esc(t('f_time'))}</label><input type="time" id="plTe"></div></div>
@@ -13921,6 +13923,7 @@ function openPlanForm(existing, pre){
   const showAlarm = ()=>{ $('plAlarmBox').style.opacity = $('plAlarm').checked ? '' : '.45'; $('plAlarmBox').style.pointerEvents = $('plAlarm').checked ? '' : 'none'; };
   $('plAlarm').onchange = showAlarm; showAlarm();
   $('plTitle').oninput = ()=>{ titleTouched = true; };
+  dictSetWire(sheet);
   sheet.querySelectorAll('.vmic').forEach(btn=> btn.onclick = ()=>{
     const field = $(btn.dataset.for);
     dictToggle(field, btn, (raw)=>{
@@ -15395,8 +15398,7 @@ function openReminderForm(existing, prefill, back){
       </div>
     </div>
     <label class="silent-row" id="fContactRow" style="display:none"><input type="checkbox" id="fContact"> <span>👤 ${esc(t('bd_contact'))}</span></label>
-    ${existing ? '' : `<div class="field vsetrow"><label for="fVoiceSecs">🎤 ${esc(t('dict_secs'))}</label><input type="number" id="fVoiceSecs" min="1" max="100" step="1" inputmode="numeric" value="${Math.max(1, Math.min(100, Math.round(+prefs.__voiceSecs || 2)))}">
-      <label class="silent-row"><input type="checkbox" id="fVoiceManual"${prefs.__voiceManual ? ' checked' : ''}> <span>${esc(t('dict_manual'))}</span></label></div>`}
+    ${dictSetHTML()}
     <div class="field"><label for="fTitle">${t('f_title')}</label><div class="vin"><input type="text" id="fTitle" placeholder="${t('f_title_ph')}"><span id="fTitleHint" style="display:none;position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;color:#9a9a9a;white-space:nowrap;overflow:hidden;max-width:60%"></span><button type="button" class="vmic" data-for="fTitle" aria-label="🎤 ${esc(t('f_title'))}" title="🎤">${MIC}</button></div></div>
     <div class="field"><label for="fNote">${t('f_note')}</label><div class="vin"><textarea id="fNote" placeholder="${t('f_note_ph')}"></textarea><button type="button" class="vmic" data-for="fNote" aria-label="🎤 ${esc(t('f_note'))}" title="🎤">${MIC}</button></div></div>
     <div class="field"><label>${t('f_date')}</label><input type="date" id="fDate"></div>
@@ -15528,13 +15530,7 @@ function openReminderForm(existing, prefill, back){
     requestAnimationFrame(()=>{ if(btns[6].offsetTop > btns[0].offsetTop) document.getElementById('wdays').classList.add('grid4'); });
   }
   sheet.querySelectorAll('#advanceGroup input').forEach(cb=>{ cb.checked = (r.advances||[]).includes(cb.value); });
-  { const vs = sheet.querySelector('#fVoiceSecs'), vm = sheet.querySelector('#fVoiceManual');
-    if(vs && vm){
-      const sync = ()=>{ vs.disabled = vm.checked; };
-      vs.onchange = ()=>{ let n = Math.round(+vs.value || 2); n = Math.max(1, Math.min(100, n)); vs.value = n; prefs.__voiceSecs = n; savePrefs(); };
-      vm.onchange = ()=>{ prefs.__voiceManual = vm.checked; savePrefs(); sync(); };
-      sync();
-    } }
+  dictSetWire(sheet);
   let selType = r.type||'recordatorio';
   const typeRow = sheet.querySelector('#typeRow');
   const cRow = sheet.querySelector('#fContactRow'), cBox = sheet.querySelector('#fContact');
@@ -15964,7 +15960,7 @@ function dictStop(){
 }
 function dictFinish(){
   const f = DICT.field, b = DICT.btn;
-  DICT.on = false; DICT.field = null; DICT.btn = null; DICT.hook = null; DICT.web = null;
+  DICT.on = false; DICT.field = null; DICT.btn = null; DICT.hook = null; DICT.web = null; clearInterval(DICT.mon); DICT.mon = null;
   if(b) b.classList.remove('rec');
   if(f) f.dispatchEvent(new Event('input', {bubbles: true}));
 }
@@ -15981,6 +15977,16 @@ function dictToggle(field, btn, hook, opts){
     cb.plain = true; startVoice(cb); return;
   }
   DICT.field = field; DICT.btn = btn; DICT.pos = pos; DICT.end = end; DICT.hook = hook; DICT.replace = !!opts.replace; DICT.on = true;
+  // silence for N seconds after the last words ends the dictation (unless «until I tap again»); the one-click panel has its own timer
+  clearInterval(DICT.mon); DICT.mon = null; DICT.at = Date.now(); DICT.t0 = DICT.at; DICT.spoken = false; DICT.lastTxt = '';
+  if(!VL && !prefs.__voiceManual){
+    const secs = dictSecs();
+    DICT.mon = setInterval(()=>{
+      if(!DICT.on){ clearInterval(DICT.mon); DICT.mon = null; return; }
+      const n = Date.now();
+      if((DICT.spoken && n - DICT.at >= secs * 1000) || (!DICT.spoken && n - DICT.t0 >= Math.max(secs, 10) * 1000)) dictStop();
+    }, 200);
+  }
   if(btn) btn.classList.add('rec');
   const tag = VOICE_TAG;
   if(window.AndroidBridge && AndroidBridge.dictStart){ AndroidBridge.dictStart(tag); }
@@ -15998,6 +16004,7 @@ function dictToggle(field, btn, hook, opts){
 // events from Kotlin (or from the web engine)
 window.onDictEvent = function(type, text){
   if(VL) vlEvent(type, text);
+  if((type === 'partial' || type === 'final') && text && text !== DICT.lastTxt){ DICT.lastTxt = text; DICT.at = Date.now(); DICT.spoken = true; }
   if(type === 'start'){ showToast('🎤 ' + t('dict_listen'), 2500); }
   else if(type === 'partial'){ if(DICT.field) dictPut(text, false); }
   else if(type === 'final'){ if(DICT.field) dictPut(text, true); }
@@ -16017,11 +16024,27 @@ function dictAddCopy(vin){
 const DICT2_I18N = {"ru": {"dict_secs": "Слушать, секунд (пауза в конце)", "dict_manual": "Слушать, пока я снова не нажму на микрофон", "dict_done": "Готово"}, "es": {"dict_secs": "Escuchar, segundos (pausa final)", "dict_manual": "Escuchar hasta que vuelva a tocar el micrófono", "dict_done": "Hecho"}, "en": {"dict_secs": "Listen for, seconds (final pause)", "dict_manual": "Keep listening until I tap the microphone again", "dict_done": "Done"}, "ca": {"dict_secs": "Escoltar, segons (pausa final)", "dict_manual": "Escoltar fins que torni a tocar el micròfon", "dict_done": "Fet"}, "gl": {"dict_secs": "Escoitar, segundos (pausa final)", "dict_manual": "Escoitar ata que volva tocar o micrófono", "dict_done": "Feito"}, "eu": {"dict_secs": "Entzun, segundo (amaierako pausa)", "dict_manual": "Entzun mikrofonoa berriro ukitu arte", "dict_done": "Eginda"}, "fr": {"dict_secs": "Écouter, secondes (pause finale)", "dict_manual": "Écouter jusqu'à ce que je touche de nouveau le micro", "dict_done": "Terminé"}, "de": {"dict_secs": "Zuhören, Sekunden (Schlusspause)", "dict_manual": "Zuhören, bis ich das Mikrofon erneut antippe", "dict_done": "Fertig"}, "it": {"dict_secs": "Ascolta, secondi (pausa finale)", "dict_manual": "Ascolta finché non tocco di nuovo il microfono", "dict_done": "Fatto"}, "pt": {"dict_secs": "Ouvir, segundos (pausa final)", "dict_manual": "Ouvir até eu tocar novamente no microfone", "dict_done": "Concluído"}, "ro": {"dict_secs": "Ascultă, secunde (pauză finală)", "dict_manual": "Ascultă până ating din nou microfonul", "dict_done": "Gata"}, "uk": {"dict_secs": "Слухати, секунд (пауза в кінці)", "dict_manual": "Слухати, доки я знову не торкнусь мікрофона", "dict_done": "Готово"}, "pl": {"dict_secs": "Słuchaj, sekund (pauza końcowa)", "dict_manual": "Słuchaj, aż ponownie dotknę mikrofonu", "dict_done": "Gotowe"}, "cs": {"dict_secs": "Poslouchat, sekund (závěrečná pauza)", "dict_manual": "Poslouchat, dokud znovu neklepnu na mikrofon", "dict_done": "Hotovo"}, "sk": {"dict_secs": "Počúvať, sekúnd (záverečná pauza)", "dict_manual": "Počúvať, kým znova neťuknem na mikrofón", "dict_done": "Hotovo"}, "sl": {"dict_secs": "Poslušaj, sekund (končni premor)", "dict_manual": "Poslušaj, dokler znova ne tapnem mikrofona", "dict_done": "Končano"}, "hr": {"dict_secs": "Slušaj, sekundi (završna stanka)", "dict_manual": "Slušaj dok ponovno ne dodirnem mikrofon", "dict_done": "Gotovo"}, "sr": {"dict_secs": "Слушај, секунди (завршна пауза)", "dict_manual": "Слушај док поново не додирнем микрофон", "dict_done": "Готово"}, "bg": {"dict_secs": "Слушай, секунди (пауза накрая)", "dict_manual": "Слушай, докато не докосна микрофона отново", "dict_done": "Готово"}, "sq": {"dict_secs": "Dëgjo, sekonda (pauza e fundit)", "dict_manual": "Dëgjo derisa të prek përsëri mikrofonin", "dict_done": "U krye"}, "el": {"dict_secs": "Ακρόαση, δευτερόλεπτα (τελική παύση)", "dict_manual": "Ακρόαση μέχρι να πατήσω ξανά το μικρόφωνο", "dict_done": "Τέλος"}, "tr": {"dict_secs": "Dinle, saniye (son duraklama)", "dict_manual": "Mikrofona tekrar dokunana kadar dinle", "dict_done": "Bitti"}, "az": {"dict_secs": "Dinlə, saniyə (son fasilə)", "dict_manual": "Mikrofona yenidən toxunana qədər dinlə", "dict_done": "Hazırdır"}, "ka": {"dict_secs": "მოსმენა, წამი (ბოლო პაუზა)", "dict_manual": "მოსმენა, სანამ მიკროფონს ხელახლა არ შევეხები", "dict_done": "მზადაა"}, "hy": {"dict_secs": "Լսել, վայրկյան (վերջնական դադար)", "dict_manual": "Լսել, մինչև նորից սեղմեմ խոսափողը", "dict_done": "Պատրաստ է"}, "nl": {"dict_secs": "Luisteren, seconden (slotpauze)", "dict_manual": "Blijf luisteren tot ik opnieuw op de microfoon tik", "dict_done": "Klaar"}, "da": {"dict_secs": "Lyt, sekunder (afsluttende pause)", "dict_manual": "Lyt, indtil jeg trykker på mikrofonen igen", "dict_done": "Færdig"}, "nb": {"dict_secs": "Lytt, sekunder (avsluttende pause)", "dict_manual": "Lytt til jeg trykker på mikrofonen igjen", "dict_done": "Ferdig"}, "sv": {"dict_secs": "Lyssna, sekunder (avslutande paus)", "dict_manual": "Lyssna tills jag trycker på mikrofonen igen", "dict_done": "Klar"}, "fi": {"dict_secs": "Kuuntele, sekuntia (lopputauko)", "dict_manual": "Kuuntele, kunnes napautan mikrofonia uudelleen", "dict_done": "Valmis"}, "et": {"dict_secs": "Kuula, sekundit (lõpupaus)", "dict_manual": "Kuula, kuni puudutan mikrofoni uuesti", "dict_done": "Valmis"}, "lv": {"dict_secs": "Klausīties, sekundes (beigu pauze)", "dict_manual": "Klausīties, līdz atkal pieskaršos mikrofonam", "dict_done": "Gatavs"}, "lt": {"dict_secs": "Klausyti, sekundės (baigiamoji pauzė)", "dict_manual": "Klausyti, kol vėl paliesiu mikrofoną", "dict_done": "Baigta"}, "hu": {"dict_secs": "Hallgatás, másodperc (záró szünet)", "dict_manual": "Hallgat, amíg újra meg nem koppintom a mikrofont", "dict_done": "Kész"}, "ar": {"dict_secs": "الاستماع، ثوانٍ (الصمت الأخير)", "dict_manual": "الاستماع حتى أضغط على الميكروفون مرة أخرى", "dict_done": "تم"}, "he": {"dict_secs": "האזנה, שניות (הפסקה סופית)", "dict_manual": "להמשיך להאזין עד שאקיש שוב על המיקרופון", "dict_done": "בוצע"}, "fa": {"dict_secs": "گوش دادن، ثانیه (مکث پایانی)", "dict_manual": "گوش دادن تا دوباره روی میکروفون بزنم", "dict_done": "تمام"}, "ur": {"dict_secs": "سننے کے سیکنڈ (آخری وقفہ)", "dict_manual": "مائیکروفون دوبارہ ٹیپ کرنے تک سنتے رہیں", "dict_done": "ہو گیا"}, "hi": {"dict_secs": "सुनें, सेकंड (अंतिम विराम)", "dict_manual": "जब तक मैं माइक्रोफ़ोन फिर न दबाऊं तब तक सुनें", "dict_done": "हो गया"}, "bn": {"dict_secs": "শুনুন, সেকেন্ড (শেষ বিরতি)", "dict_manual": "আমি আবার মাইক্রোফোনে ট্যাপ না করা পর্যন্ত শুনুন", "dict_done": "হয়েছে"}, "pa": {"dict_secs": "ਸੁਣੋ, ਸਕਿੰਟ (ਆਖਰੀ ਠਹਿਰਾਅ)", "dict_manual": "ਜਦੋਂ ਤੱਕ ਮੈਂ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦੁਬਾਰਾ ਨਾ ਦਬਾਵਾਂ ਸੁਣਦੇ ਰਹੋ", "dict_done": "ਹੋ ਗਿਆ"}, "id": {"dict_secs": "Dengarkan, detik (jeda akhir)", "dict_manual": "Dengarkan sampai saya mengetuk mikrofon lagi", "dict_done": "Selesai"}, "ms": {"dict_secs": "Dengar, saat (jeda akhir)", "dict_manual": "Dengar sehingga saya ketik mikrofon semula", "dict_done": "Selesai"}, "tl": {"dict_secs": "Making-dinig, segundo (huling paghinto)", "dict_manual": "Makinig hanggang i-tap ko muli ang mikropono", "dict_done": "Tapos na"}, "vi": {"dict_secs": "Nghe, giây (quãng nghỉ cuối)", "dict_manual": "Nghe cho đến khi tôi chạm vào micro lần nữa", "dict_done": "Xong"}, "th": {"dict_secs": "ฟัง กี่วินาที (หยุดพักท้าย)", "dict_manual": "ฟังจนกว่าฉันจะแตะไมโครโฟนอีกครั้ง", "dict_done": "เสร็จ"}, "ja": {"dict_secs": "聞き取り秒数（最後の無音）", "dict_manual": "もう一度マイクをタップするまで聞き続ける", "dict_done": "完了"}, "ko": {"dict_secs": "듣기 시간(초, 마지막 정적)", "dict_manual": "마이크를 다시 누를 때까지 계속 듣기", "dict_done": "완료"}, "zh": {"dict_secs": "聆听秒数（结尾停顿）", "dict_manual": "持续聆听，直到我再次点按麦克风", "dict_done": "完成"}, "sw": {"dict_secs": "Sikiliza, sekunde (kimya cha mwisho)", "dict_manual": "Sikiliza hadi nitakapogusa maikrofoni tena", "dict_done": "Imekamilika"}};
 Object.keys(DICT2_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l] || {}, DICT2_I18N[l]); });
 
+
+// the same «how long to listen» settings are shown in every form with a microphone and in Settings; they apply to every dictation
+function dictSecs(){ return Math.max(1, Math.min(100, Math.round(+prefs.__voiceSecs || 2))); }
+function dictSetHTML(){
+  return `<div class="field vsetrow"><label>🎤 ${esc(t('dict_secs'))}</label><input type="number" class="dsSecs" min="1" max="100" step="1" inputmode="numeric" value="${dictSecs()}"${prefs.__voiceManual ? ' disabled' : ''}>
+    <label class="silent-row"><input type="checkbox" class="dsManual"${prefs.__voiceManual ? ' checked' : ''}> <span>${esc(t('dict_manual'))}</span></label></div>`;
+}
+function dictSetWire(root){
+  const all = ()=> document.querySelectorAll('.vsetrow');
+  root.querySelectorAll('.vsetrow').forEach(row=>{
+    const vs = row.querySelector('.dsSecs'), vm = row.querySelector('.dsManual');
+    vs.onchange = ()=>{ let n = Math.round(+vs.value || 2); n = Math.max(1, Math.min(100, n)); prefs.__voiceSecs = n; savePrefs(); all().forEach(r=>{ r.querySelector('.dsSecs').value = n; }); };
+    vm.onchange = ()=>{ prefs.__voiceManual = vm.checked; savePrefs(); all().forEach(r=>{ r.querySelector('.dsManual').checked = vm.checked; r.querySelector('.dsSecs').disabled = vm.checked; }); };
+  });
+}
+(function(){ const h = document.getElementById('dictSetHost'); if(h){ h.innerHTML = dictSetHTML(); dictSetWire(h); } })();
 // ===== one-click reminder: listen first, then the usual form opens with the text and the spoken parameters =====
 var VL = null;
 function voiceListen(){
   if(VL) return;
-  const secs = Math.max(1, Math.min(100, Math.round(+prefs.__voiceSecs || 2))), manual = !!prefs.__voiceManual;
+  const secs = dictSecs(), manual = !!prefs.__voiceManual;
   const vt = document.createElement('input'); vt.type = 'text';
   const pn = document.createElement('div'); pn.id = 'vlisten';
   pn.innerHTML = '<div class="vl-box"><button type="button" class="vl-x" aria-label="✕">✕</button><button type="button" class="vl-mic" aria-label="🎤">' + MIC + '</button>'

@@ -354,3 +354,6 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - If no continuous engine exists the old one-phrase dialog is used and opens the same form (`onVoiceResult` → `voiceOpenForm`).
 - 3 new i18n keys (dict_secs, dict_manual, dict_done), 50 languages, translations by Claude.
 - Real cause of the grey captions: the white gloss `::after` of the aero buttons lay over the text (top 46 %, 75 % white). Gloss removed on `#calSelBtn #planBtn #wxBtn #allHolBtn #calcBtn`.
+
+## Dictation settings everywhere
+- `dictSetHTML()/dictSetWire()`: one shared row (seconds 1–100, «until I tap again») shown in the reminder form, the planning form and the Settings page (`#dictSetHost`); all copies stay in sync; `prefs.__voiceSecs/__voiceManual` govern every dictation: `dictToggle` now stops by itself after N s of silence (monitor `DICT.mon`), unless the checkbox is on.
