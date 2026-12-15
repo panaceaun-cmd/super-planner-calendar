@@ -332,3 +332,9 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - Offline works only when the phone has the offline speech pack of the language (Google app → Settings → Voice → Offline speech recognition); otherwise the engine falls back to the online service. Not testable in the workspace (no device).
 - i18n: 6 keys in 50 languages (`DICT_I18N`), translations by Claude.
 - Tests: section 36 (mocked AndroidBridge).
+
+## Calculator: header icons, scientific notation, repeated "="
+- Header: share button (📤) removed (it only duplicated copy); icons 1.5× (1.6rem), the cross 2× (2.2rem).
+- `cxFmt` writes answers with many zeros as `m × 10ⁿ`: 9+ zeros at the end of a whole number, 6+ zeros right after the decimal mark (periodic fractions and typed tape numbers are left as they are; option `sci:false`).
+- Repeated `=`: `5 × =` → 25, each next `=` repeats the last operation with the same operand (125, 625…); `5 × 3 =` then `=` → 45; `5 + 3 =` then `=` → 11; a single number + `=` repeats nothing. Same in scientific mode (`E.rep`, simple forms `a op b` and `a op`).
+- Tests: section 37.
