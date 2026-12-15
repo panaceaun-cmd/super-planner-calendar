@@ -19,7 +19,9 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Bundle
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -531,6 +533,12 @@ class MainActivity : AppCompatActivity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == DICT_REQ) {
+            val ok = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            val tag = dictPendingTag; dictPendingTag = null
+            if (ok && tag != null) dictBegin(tag) else dictEmit("error", "perm")
+            return
+        }
         // Contacts may be asked alone (button) or together with notifications (app start)
         if (Build.VERSION.SDK_INT >= 29) {
             val si = permissions.indexOf(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -551,6 +559,110 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    // ---- continuous dictation (no dialog): text arrives in the page through window.onDictEvent(type, text) ----
+    private var dictRec: SpeechRecognizer? = null
+    private var dictOn = false
+    private var dictTag = "es-ES"
+    private var dictOffline = true            // ask for the on-device model first; falls back to the online one when it is missing
+    private var dictIdleSince = 0L
+    private var dictPendingTag: String? = null
+    private val dictHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val DICT_REQ = 2003
+
+    private fun dictEmit(type: String, text: String = "") {
+        webView.post {
+            webView.evaluateJavascript(
+                "if(window.onDictEvent) window.onDictEvent(${org.json.JSONObject.quote(type)}, ${org.json.JSONObject.quote(text)})", null
+            )
+        }
+    }
+
+    private fun dictBegin(tag: String) {
+        if (dictOn) dictEnd(false)
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { dictEmit("error", "na"); return }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            dictPendingTag = tag
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), DICT_REQ)
+            return
+        }
+        dictTag = tag.ifBlank { "es-ES" }; dictOffline = true; dictOn = true; dictIdleSince = System.currentTimeMillis()
+        dictRec = SpeechRecognizer.createSpeechRecognizer(this).also { it.setRecognitionListener(dictListener) }
+        dictEmit("start")
+        dictListen()
+    }
+
+    private fun dictListen() {
+        if (!dictOn) return
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, dictTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, dictTag)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, dictOffline)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            // a pause shorter than 2 s does not end the phrase
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
+            if (Build.VERSION.SDK_INT >= 33) putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
+        }
+        try { dictRec?.startListening(intent) } catch (e: Exception) { dictEmit("error", "start"); dictEnd(true) }
+    }
+
+    private fun dictAgain(delay: Long) {
+        dictHandler.removeCallbacksAndMessages(null)
+        dictHandler.postDelayed({ dictListen() }, delay)
+    }
+
+    private fun dictEnd(notify: Boolean) {
+        dictOn = false
+        dictHandler.removeCallbacksAndMessages(null)
+        try { dictRec?.cancel(); dictRec?.destroy() } catch (e: Exception) {}
+        dictRec = null
+        if (notify) dictEmit("end")
+    }
+
+    private val dictListener = object : RecognitionListener {
+        override fun onReadyForSpeech(params: Bundle?) {}
+        override fun onBeginningOfSpeech() {}
+        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onBufferReceived(buffer: ByteArray?) {}
+        override fun onEndOfSpeech() {}
+        override fun onEvent(eventType: Int, params: Bundle?) {}
+        override fun onPartialResults(partialResults: Bundle?) {
+            val t = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return
+            if (t.isNotBlank()) { dictIdleSince = System.currentTimeMillis(); dictEmit("partial", t) }
+        }
+        override fun onResults(results: Bundle?) {
+            val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+            if (t.isNotBlank()) { dictIdleSince = System.currentTimeMillis(); dictEmit("final", t) }
+            if (dictOn) dictAgain(120)
+        }
+        override fun onError(error: Int) {
+            if (!dictOn) return
+            when (error) {
+                SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
+                    // silence: keep listening; stop by itself after 15 s without any words
+                    if (System.currentTimeMillis() - dictIdleSince > 15000) dictEnd(true) else dictAgain(150)
+                }
+                SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> dictAgain(500)
+                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> { dictEmit("error", "perm"); dictEnd(true) }
+                else -> {
+                    // no on-device language pack / no network answer: try once more with the other mode
+                    if (dictOffline && (error == 12 || error == 13 || error == SpeechRecognizer.ERROR_NETWORK ||
+                                error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER)) {
+                        dictOffline = false; dictAgain(200)
+                    } else { dictEmit("error", if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) "net" else "e$error"); dictEnd(true) }
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        if (dictOn) dictEnd(true)
+        super.onStop()
     }
 
     /**
@@ -662,6 +774,16 @@ class MainActivity : AppCompatActivity() {
         fun startVoiceInputLang(languageTag: String, prompt: String, noService: String) {
             activity.runOnUiThread { activity.launchVoiceRecognition(languageTag, prompt, noService) }
         }
+
+        /** Continuous dictation in the page: events come back through window.onDictEvent(type, text). */
+        @JavascriptInterface
+        fun dictAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(activity)
+
+        @JavascriptInterface
+        fun dictStart(languageTag: String) { activity.runOnUiThread { activity.dictBegin(languageTag) } }
+
+        @JavascriptInterface
+        fun dictStop() { activity.runOnUiThread { activity.dictEnd(true) } }
 
         // ---- reminder sound (settings) ----
         @JavascriptInterface

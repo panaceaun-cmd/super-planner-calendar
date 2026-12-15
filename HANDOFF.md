@@ -323,3 +323,12 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - Memory (M+/M-/MR/MC) and the calendar picker exist only in simple mode.
 - New i18n keys (50 languages, `CALCM_I18N`): calc_m_simple, calc_m_eng, calc_period, calc_approx, calc_err, calc_len — translations by Claude, not native-checked.
 - Tests: section 35.
+
+## Dictation (every microphone button)
+- JS (index.html, block "CONTINUOUS DICTATION"): `dictToggle(field, btn, hook, opts)`; one tap starts a session, second tap stops; phrases are inserted at the caret kept in `field._dc` (tap in the middle/end of the text → continues there; the written text is never replaced; search fields still replace). Partial results are shown live and replaced by the final phrase. Spoken punctuation words for ru/uk/en/es/ca/fr/de/it/pt/pl (`DICT_PUNCT`); capital letter after a sentence end; a period is added at the end of a phrase only in multi-line fields when dictating at the end of the text.
+- Copy button `.vcopy` (📋) next to every microphone (not in search fields) copies the whole field text (`dictAddCopy`, called from `micScan`).
+- «Recordatorio en un clic» opens a sheet with a text field (`openVoiceSheet`): dictate, edit, copy, then «Create reminder» (old parser `onVoiceResult`). Without a continuous engine the old one-phrase dialog is used.
+- Kotlin: `dictBegin/dictListen/dictEnd` with `SpeechRecognizer` (EXTRA_PREFER_OFFLINE, partial results, 2 s silence lengths, automatic restart after every phrase, stops after 15 s without words or on `onStop`); bridge methods `dictAvailable/dictStart/dictStop`; events come back via `window.onDictEvent(type,text)`. Manifest: RECORD_AUDIO + `<queries>` for RecognitionService.
+- Offline works only when the phone has the offline speech pack of the language (Google app → Settings → Voice → Offline speech recognition); otherwise the engine falls back to the online service. Not testable in the workspace (no device).
+- i18n: 6 keys in 50 languages (`DICT_I18N`), translations by Claude.
+- Tests: section 36 (mocked AndroidBridge).

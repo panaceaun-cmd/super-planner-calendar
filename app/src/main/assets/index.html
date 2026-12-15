@@ -718,6 +718,12 @@ html .vin .vmic, html.aero .vin .vmic{position:absolute; inset-inline-end:4px; t
 .vin-auto.vin-full{display:block; width:100%;}
 html .vin input + .vmic, html.aero .vin input + .vmic{top:50%; transform:translateY(-50%);}
 .vin .vmic:active{opacity:.8;}
+html .vin .vmic.rec{box-shadow:0 0 0 2px #e53935 !important; background:rgba(229,57,53,.16) !important; animation:vrec 1.1s ease-in-out infinite;}
+@keyframes vrec{50%{box-shadow:0 0 0 5px rgba(229,57,53,.35);}}
+.vin.vc input, .vin.vc textarea{padding-inline-end:88px !important;}
+html .vin .vcopy{position:absolute; inset-inline-end:46px; top:4px; width:36px; height:34px; border:none !important; background:transparent !important; box-shadow:none !important; font-size:1.2rem; padding:0 !important; min-width:0; cursor:pointer; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent;}
+html .vin input ~ .vcopy{top:50%; transform:translateY(-50%);}
+html .vin .vcopy:active{opacity:.7;}
 html .vin .vmic.done{box-shadow:0 0 0 2px #1e9e45 !important; background:rgba(30,158,69,.18) !important;}
 /* own reminders in the day window: tap to change in place */
 .dayrem{border:1px solid var(--border); border-radius:12px; margin:8px 0; background:var(--card); overflow:hidden;}
@@ -13871,10 +13877,9 @@ function openPlanForm(existing, pre){
   $('plTitle').oninput = ()=>{ titleTouched = true; };
   sheet.querySelectorAll('.vmic').forEach(btn=> btn.onclick = ()=>{
     const field = $(btn.dataset.for);
-    startVoice((p, raw)=>{
-      const text = ((p && p.title) ? p.title : raw).trim();
-      field.value = field.id === 'plTitle' || !field.value.trim() ? text : field.value.trim() + ' ' + text;
-      field.dispatchEvent(new Event('input', {bubbles:true}));
+    dictToggle(field, btn, (raw)=>{
+      let p = null; try{ p = voiceParse(raw, LANG_EFF); }catch(e){}
+      return ((field.id === 'plTitle' && p && p.title) ? p.title : raw).trim();
     });
   });
   sheet.querySelectorAll('#plColors .sw').forEach(b=> b.onclick = ()=>{ st.color = b.dataset.c; paintSel(); });
@@ -14505,7 +14510,7 @@ function holidayAlarmNote(h, days){
   const when = days===1 ? t('n_tomorrow') : t('n_in',{n:days, date:fdate(new Date(h.date+'T00:00:00'),{day:'numeric',month:'long'})});
   return t('n_hol_when',{when, tier});
 }
-function closeSheet(){ document.getElementById('overlay').classList.remove('active'); }
+function closeSheet(){ if(typeof dictStop === 'function') dictStop(); document.getElementById('overlay').classList.remove('active'); }
 document.getElementById('overlay').onclick = (e)=>{ if(e.target.id==='overlay') closeSheet(); };
 
 // ---------- toast ----------
@@ -15562,11 +15567,9 @@ function openReminderForm(existing, prefill, back){
   // 🎤 in Title / Note: the words go into that field; a date, time or repeat said in the phrase is set in the form
   sheet.querySelectorAll('.vmic').forEach(btn=> btn.onclick = ()=>{
     const field = document.getElementById(btn.dataset.for);
-    startVoice((p, raw)=>{
-      const text = (p && p.title) ? p.title : raw.trim();
-      if(field.id==='fTitle') field.value = text;
-      else field.value = field.value.trim() ? field.value.trim()+' '+text : text;
-      field.dispatchEvent(new Event('input', {bubbles:true}));
+    dictToggle(field, btn, (raw)=>{
+      let p = null; try{ p = voiceParse(raw, LANG_EFF); }catch(e){}
+      const text = (field.id === 'fTitle' && p && p.title) ? p.title : raw.trim();     // only the title drops the date words; a note keeps everything that was said
       const said = [];
       if(p && p._dateSet){
         document.getElementById('fDate').value = p.date; said.push(fdate(new Date(p.date+'T00:00:00'),{day:'numeric',month:'long'}));
@@ -15585,6 +15588,7 @@ function openReminderForm(existing, prefill, back){
       }
       btn.classList.add('done'); setTimeout(()=>btn.classList.remove('done'), 1500);
       showToast('🎤 ✓ '+text+(said.length ? ' · '+said.join(' · ') : ''), 4000);
+      return text;
     });
   });
   const delBtn = document.getElementById('delReminderBtn');
@@ -15803,7 +15807,7 @@ function startVoice(target){
     showToast(t('toast_voice_only'));
   }
 }
-document.getElementById('voiceBtn').onclick = ()=> startVoice(null);
+document.getElementById('voiceBtn').onclick = ()=>{ if(dictAvail()) openVoiceSheet(); else startVoice(null); };
 // the label comes from i18n with a leading microphone emoji; the picture button has its own icon
 (function voiceLabel(){
   const el = document.querySelector('#voiceBtn .vtxt'); if(!el) return;
@@ -15812,6 +15816,136 @@ document.getElementById('voiceBtn').onclick = ()=> startVoice(null);
   fix(); fit(); window.addEventListener('resize', fit);
   new MutationObserver(()=>{ fix(); fit(); }).observe(el, {childList:true, characterData:true, subtree:true});
 })();
+
+const DICT_I18N = {"ru": {"dict_make": "Создать напоминание", "dict_copy": "Копировать весь текст", "dict_ph": "Нажмите на микрофон и говорите…", "dict_listen": "Слушаю… нажмите на микрофон, чтобы остановить", "dict_perm": "Нет доступа к микрофону — разрешите его в настройках телефона", "dict_err": "Распознавание речи недоступно"}, "es": {"dict_make": "Crear recordatorio", "dict_copy": "Copiar todo el texto", "dict_ph": "Toca el micrófono y habla…", "dict_listen": "Escuchando… toca el micrófono para parar", "dict_perm": "Sin acceso al micrófono: permítelo en los ajustes del teléfono", "dict_err": "El reconocimiento de voz no está disponible"}, "en": {"dict_make": "Create reminder", "dict_copy": "Copy all text", "dict_ph": "Tap the microphone and speak…", "dict_listen": "Listening… tap the microphone to stop", "dict_perm": "Microphone access is off — allow it in the phone settings", "dict_err": "Speech recognition is not available"}, "ca": {"dict_make": "Crear recordatori", "dict_copy": "Copia tot el text", "dict_ph": "Toca el micròfon i parla…", "dict_listen": "Escoltant… toca el micròfon per aturar", "dict_perm": "Sense accés al micròfon: permet-lo als ajustos del telèfon", "dict_err": "El reconeixement de veu no està disponible"}, "gl": {"dict_make": "Crear recordatorio", "dict_copy": "Copiar todo o texto", "dict_ph": "Toca o micrófono e fala…", "dict_listen": "Escoitando… toca o micrófono para parar", "dict_perm": "Sen acceso ao micrófono: permítoo nos axustes do teléfono", "dict_err": "O recoñecemento de voz non está dispoñible"}, "eu": {"dict_make": "Gogorarazpena sortu", "dict_copy": "Kopiatu testu osoa", "dict_ph": "Ukitu mikrofonoa eta hitz egin…", "dict_listen": "Entzuten… ukitu mikrofonoa gelditzeko", "dict_perm": "Mikrofonorako sarbiderik ez: baimendu telefonoaren ezarpenetan", "dict_err": "Ahots-ezagutza ez dago erabilgarri"}, "fr": {"dict_make": "Créer un rappel", "dict_copy": "Copier tout le texte", "dict_ph": "Touchez le micro et parlez…", "dict_listen": "J'écoute… touchez le micro pour arrêter", "dict_perm": "Accès au micro refusé : autorisez-le dans les réglages du téléphone", "dict_err": "La reconnaissance vocale n'est pas disponible"}, "de": {"dict_make": "Erinnerung erstellen", "dict_copy": "Gesamten Text kopieren", "dict_ph": "Mikrofon antippen und sprechen…", "dict_listen": "Ich höre zu… Mikrofon antippen zum Beenden", "dict_perm": "Kein Zugriff auf das Mikrofon – in den Telefoneinstellungen erlauben", "dict_err": "Spracherkennung ist nicht verfügbar"}, "it": {"dict_make": "Crea promemoria", "dict_copy": "Copia tutto il testo", "dict_ph": "Tocca il microfono e parla…", "dict_listen": "In ascolto… tocca il microfono per fermare", "dict_perm": "Nessun accesso al microfono: consentilo nelle impostazioni del telefono", "dict_err": "Il riconoscimento vocale non è disponibile"}, "pt": {"dict_make": "Criar lembrete", "dict_copy": "Copiar todo o texto", "dict_ph": "Toque no microfone e fale…", "dict_listen": "A ouvir… toque no microfone para parar", "dict_perm": "Sem acesso ao microfone: permita nas definições do telefone", "dict_err": "O reconhecimento de voz não está disponível"}, "ro": {"dict_make": "Creează memento", "dict_copy": "Copiază tot textul", "dict_ph": "Atinge microfonul și vorbește…", "dict_listen": "Ascult… atinge microfonul pentru a opri", "dict_perm": "Fără acces la microfon: permite-l în setările telefonului", "dict_err": "Recunoașterea vocală nu este disponibilă"}, "uk": {"dict_make": "Створити нагадування", "dict_copy": "Копіювати весь текст", "dict_ph": "Торкніться мікрофона й говоріть…", "dict_listen": "Слухаю… торкніться мікрофона, щоб зупинити", "dict_perm": "Немає доступу до мікрофона — дозвольте його в налаштуваннях телефона", "dict_err": "Розпізнавання мовлення недоступне"}, "pl": {"dict_make": "Utwórz przypomnienie", "dict_copy": "Kopiuj cały tekst", "dict_ph": "Dotknij mikrofonu i mów…", "dict_listen": "Słucham… dotknij mikrofonu, aby zatrzymać", "dict_perm": "Brak dostępu do mikrofonu — zezwól w ustawieniach telefonu", "dict_err": "Rozpoznawanie mowy jest niedostępne"}, "cs": {"dict_make": "Vytvořit připomínku", "dict_copy": "Kopírovat celý text", "dict_ph": "Klepněte na mikrofon a mluvte…", "dict_listen": "Poslouchám… klepnutím na mikrofon zastavíte", "dict_perm": "Bez přístupu k mikrofonu – povolte jej v nastavení telefonu", "dict_err": "Rozpoznávání řeči není k dispozici"}, "sk": {"dict_make": "Vytvoriť pripomienku", "dict_copy": "Kopírovať celý text", "dict_ph": "Ťuknite na mikrofón a hovorte…", "dict_listen": "Počúvam… ťuknutím na mikrofón zastavíte", "dict_perm": "Bez prístupu k mikrofónu – povoľte ho v nastaveniach telefónu", "dict_err": "Rozpoznávanie reči nie je k dispozícii"}, "sl": {"dict_make": "Ustvari opomnik", "dict_copy": "Kopiraj vse besedilo", "dict_ph": "Tapnite mikrofon in govorite…", "dict_listen": "Poslušam… tapnite mikrofon za ustavitev", "dict_perm": "Brez dostopa do mikrofona – dovolite ga v nastavitvah telefona", "dict_err": "Prepoznavanje govora ni na voljo"}, "hr": {"dict_make": "Stvori podsjetnik", "dict_copy": "Kopiraj cijeli tekst", "dict_ph": "Dodirnite mikrofon i govorite…", "dict_listen": "Slušam… dodirnite mikrofon za zaustavljanje", "dict_perm": "Nema pristupa mikrofonu – dopustite ga u postavkama telefona", "dict_err": "Prepoznavanje govora nije dostupno"}, "sr": {"dict_make": "Направи подсетник", "dict_copy": "Копирај цео текст", "dict_ph": "Додирните микрофон и говорите…", "dict_listen": "Слушам… додирните микрофон да зауставите", "dict_perm": "Нема приступа микрофону – дозволите га у подешавањима телефона", "dict_err": "Препознавање говора није доступно"}, "bg": {"dict_make": "Създай напомняне", "dict_copy": "Копирай целия текст", "dict_ph": "Докоснете микрофона и говорете…", "dict_listen": "Слушам… докоснете микрофона, за да спрете", "dict_perm": "Няма достъп до микрофона — разрешете го в настройките на телефона", "dict_err": "Разпознаването на реч не е налично"}, "sq": {"dict_make": "Krijo kujtesë", "dict_copy": "Kopjo të gjithë tekstin", "dict_ph": "Prekni mikrofonin dhe flisni…", "dict_listen": "Po dëgjoj… prekni mikrofonin për të ndaluar", "dict_perm": "Pa qasje te mikrofoni — lejojeni te cilësimet e telefonit", "dict_err": "Njohja e zërit nuk është e disponueshme"}, "el": {"dict_make": "Δημιουργία υπενθύμισης", "dict_copy": "Αντιγραφή όλου του κειμένου", "dict_ph": "Πατήστε το μικρόφωνο και μιλήστε…", "dict_listen": "Ακούω… πατήστε το μικρόφωνο για διακοπή", "dict_perm": "Δεν υπάρχει πρόσβαση στο μικρόφωνο — επιτρέψτε την στις ρυθμίσεις του τηλεφώνου", "dict_err": "Η αναγνώριση ομιλίας δεν είναι διαθέσιμη"}, "tr": {"dict_make": "Hatırlatıcı oluştur", "dict_copy": "Tüm metni kopyala", "dict_ph": "Mikrofona dokunun ve konuşun…", "dict_listen": "Dinliyorum… durdurmak için mikrofona dokunun", "dict_perm": "Mikrofon erişimi kapalı — telefon ayarlarından izin verin", "dict_err": "Konuşma tanıma kullanılamıyor"}, "az": {"dict_make": "Xatırlatma yarat", "dict_copy": "Bütün mətni kopyala", "dict_ph": "Mikrofona toxunun və danışın…", "dict_listen": "Dinləyirəm… dayandırmaq üçün mikrofona toxunun", "dict_perm": "Mikrofona giriş yoxdur — telefon ayarlarında icazə verin", "dict_err": "Nitq tanıma əlçatan deyil"}, "ka": {"dict_make": "შეხსენების შექმნა", "dict_copy": "მთელი ტექსტის კოპირება", "dict_ph": "შეეხეთ მიკროფონს და ილაპარაკეთ…", "dict_listen": "ვუსმენ… შეჩერებისთვის შეეხეთ მიკროფონს", "dict_perm": "მიკროფონზე წვდომა გამორთულია — ჩართეთ ტელეფონის პარამეტრებში", "dict_err": "მეტყველების ამოცნობა მიუწვდომელია"}, "hy": {"dict_make": "Ստեղծել հիշեցում", "dict_copy": "Պատճենել ամբողջ տեքստը", "dict_ph": "Սեղմեք խոսափողը և խոսեք…", "dict_listen": "Լսում եմ… սեղմեք խոսափողը՝ կանգնեցնելու համար", "dict_perm": "Խոսափողի հասանելիությունը անջատված է — թույլատրեք հեռախոսի կարգավորումներում", "dict_err": "Խոսքի ճանաչումը հասանելի չէ"}, "nl": {"dict_make": "Herinnering maken", "dict_copy": "Alle tekst kopiëren", "dict_ph": "Tik op de microfoon en spreek…", "dict_listen": "Luisteren… tik op de microfoon om te stoppen", "dict_perm": "Geen toegang tot de microfoon — sta dit toe in de telefooninstellingen", "dict_err": "Spraakherkenning is niet beschikbaar"}, "da": {"dict_make": "Opret påmindelse", "dict_copy": "Kopiér al tekst", "dict_ph": "Tryk på mikrofonen og tal…", "dict_listen": "Lytter… tryk på mikrofonen for at stoppe", "dict_perm": "Ingen adgang til mikrofonen – tillad den i telefonens indstillinger", "dict_err": "Talegenkendelse er ikke tilgængelig"}, "nb": {"dict_make": "Opprett påminnelse", "dict_copy": "Kopier all tekst", "dict_ph": "Trykk på mikrofonen og snakk…", "dict_listen": "Lytter… trykk på mikrofonen for å stoppe", "dict_perm": "Ingen tilgang til mikrofonen – tillat den i telefoninnstillingene", "dict_err": "Talegjenkjenning er ikke tilgjengelig"}, "sv": {"dict_make": "Skapa påminnelse", "dict_copy": "Kopiera all text", "dict_ph": "Tryck på mikrofonen och tala…", "dict_listen": "Lyssnar… tryck på mikrofonen för att stoppa", "dict_perm": "Ingen åtkomst till mikrofonen – tillåt den i telefonens inställningar", "dict_err": "Taligenkänning är inte tillgänglig"}, "fi": {"dict_make": "Luo muistutus", "dict_copy": "Kopioi koko teksti", "dict_ph": "Napauta mikrofonia ja puhu…", "dict_listen": "Kuuntelen… pysäytä napauttamalla mikrofonia", "dict_perm": "Ei pääsyä mikrofoniin – salli se puhelimen asetuksissa", "dict_err": "Puheentunnistus ei ole käytettävissä"}, "et": {"dict_make": "Loo meeldetuletus", "dict_copy": "Kopeeri kogu tekst", "dict_ph": "Puudutage mikrofoni ja rääkige…", "dict_listen": "Kuulan… peatamiseks puudutage mikrofoni", "dict_perm": "Mikrofoni juurdepääs puudub – lubage see telefoni seadetes", "dict_err": "Kõnetuvastus pole saadaval"}, "lv": {"dict_make": "Izveidot atgādinājumu", "dict_copy": "Kopēt visu tekstu", "dict_ph": "Pieskarieties mikrofonam un runājiet…", "dict_listen": "Klausos… pieskarieties mikrofonam, lai apturētu", "dict_perm": "Nav piekļuves mikrofonam — atļaujiet to tālruņa iestatījumos", "dict_err": "Runas atpazīšana nav pieejama"}, "lt": {"dict_make": "Sukurti priminimą", "dict_copy": "Kopijuoti visą tekstą", "dict_ph": "Palieskite mikrofoną ir kalbėkite…", "dict_listen": "Klausau… palieskite mikrofoną, kad sustabdytumėte", "dict_perm": "Nėra prieigos prie mikrofono – leiskite telefono nustatymuose", "dict_err": "Kalbos atpažinimas nepasiekiamas"}, "hu": {"dict_make": "Emlékeztető létrehozása", "dict_copy": "Teljes szöveg másolása", "dict_ph": "Koppintson a mikrofonra és beszéljen…", "dict_listen": "Hallgatom… a leállításhoz koppintson a mikrofonra", "dict_perm": "Nincs hozzáférés a mikrofonhoz – engedélyezze a telefon beállításaiban", "dict_err": "A beszédfelismerés nem érhető el"}, "ar": {"dict_make": "إنشاء تذكير", "dict_copy": "نسخ كل النص", "dict_ph": "اضغط على الميكروفون وتحدّث…", "dict_listen": "أستمع… اضغط على الميكروفون للإيقاف", "dict_perm": "لا يوجد وصول إلى الميكروفون — اسمح به في إعدادات الهاتف", "dict_err": "التعرف على الكلام غير متاح"}, "he": {"dict_make": "צור תזכורת", "dict_copy": "העתק את כל הטקסט", "dict_ph": "הקש על המיקרופון ודבר…", "dict_listen": "מאזין… הקש על המיקרופון כדי לעצור", "dict_perm": "אין גישה למיקרופון — אפשר זאת בהגדרות הטלפון", "dict_err": "זיהוי דיבור אינו זמין"}, "fa": {"dict_make": "ایجاد یادآور", "dict_copy": "کپی کل متن", "dict_ph": "روی میکروفون بزنید و صحبت کنید…", "dict_listen": "در حال گوش دادن… برای توقف روی میکروفون بزنید", "dict_perm": "دسترسی به میکروفون ممکن نیست — در تنظیمات تلفن اجازه دهید", "dict_err": "تشخیص گفتار در دسترس نیست"}, "ur": {"dict_make": "یاد دہانی بنائیں", "dict_copy": "پورا متن کاپی کریں", "dict_ph": "مائیکروفون کو ٹیپ کریں اور بولیں…", "dict_listen": "سن رہا ہوں… روکنے کے لیے مائیکروفون ٹیپ کریں", "dict_perm": "مائیکروفون تک رسائی بند ہے — فون کی سیٹنگز میں اجازت دیں", "dict_err": "تقریر کی شناخت دستیاب نہیں"}, "hi": {"dict_make": "रिमाइंडर बनाएं", "dict_copy": "पूरा टेक्स्ट कॉपी करें", "dict_ph": "माइक्रोफ़ोन दबाएं और बोलें…", "dict_listen": "सुन रहा हूँ… रोकने के लिए माइक्रोफ़ोन दबाएं", "dict_perm": "माइक्रोफ़ोन की अनुमति नहीं है — फ़ोन की सेटिंग में अनुमति दें", "dict_err": "वाक् पहचान उपलब्ध नहीं है"}, "bn": {"dict_make": "রিমাইন্ডার তৈরি করুন", "dict_copy": "সম্পূর্ণ লেখা কপি করুন", "dict_ph": "মাইক্রোফোনে ট্যাপ করে বলুন…", "dict_listen": "শুনছি… থামাতে মাইক্রোফোনে ট্যাপ করুন", "dict_perm": "মাইক্রোফোনের অনুমতি নেই — ফোনের সেটিংসে অনুমতি দিন", "dict_err": "বাক্ শনাক্তকরণ উপলব্ধ নেই"}, "pa": {"dict_make": "ਯਾਦ-ਦਹਾਨੀ ਬਣਾਓ", "dict_copy": "ਸਾਰਾ ਟੈਕਸਟ ਕਾਪੀ ਕਰੋ", "dict_ph": "ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦਬਾਓ ਅਤੇ ਬੋਲੋ…", "dict_listen": "ਸੁਣ ਰਿਹਾ ਹਾਂ… ਰੋਕਣ ਲਈ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦਬਾਓ", "dict_perm": "ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ — ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇਜਾਜ਼ਤ ਦਿਓ", "dict_err": "ਬੋਲੀ ਦੀ ਪਛਾਣ ਉਪਲਬਧ ਨਹੀਂ ਹੈ"}, "id": {"dict_make": "Buat pengingat", "dict_copy": "Salin semua teks", "dict_ph": "Ketuk mikrofon dan bicara…", "dict_listen": "Mendengarkan… ketuk mikrofon untuk berhenti", "dict_perm": "Akses mikrofon dimatikan — izinkan di pengaturan ponsel", "dict_err": "Pengenalan suara tidak tersedia"}, "ms": {"dict_make": "Cipta peringatan", "dict_copy": "Salin semua teks", "dict_ph": "Ketik mikrofon dan bercakap…", "dict_listen": "Mendengar… ketik mikrofon untuk berhenti", "dict_perm": "Akses mikrofon dimatikan — benarkan dalam tetapan telefon", "dict_err": "Pengecaman pertuturan tidak tersedia"}, "tl": {"dict_make": "Gumawa ng paalala", "dict_copy": "Kopyahin ang buong teksto", "dict_ph": "I-tap ang mikropono at magsalita…", "dict_listen": "Nakikinig… i-tap ang mikropono para huminto", "dict_perm": "Walang access sa mikropono — payagan sa settings ng telepono", "dict_err": "Hindi available ang speech recognition"}, "vi": {"dict_make": "Tạo lời nhắc", "dict_copy": "Sao chép toàn bộ văn bản", "dict_ph": "Chạm vào micro và nói…", "dict_listen": "Đang nghe… chạm vào micro để dừng", "dict_perm": "Không có quyền truy cập micro — hãy cho phép trong cài đặt điện thoại", "dict_err": "Nhận dạng giọng nói không khả dụng"}, "th": {"dict_make": "สร้างการแจ้งเตือน", "dict_copy": "คัดลอกข้อความทั้งหมด", "dict_ph": "แตะไมโครโฟนแล้วพูด…", "dict_listen": "กำลังฟัง… แตะไมโครโฟนเพื่อหยุด", "dict_perm": "ไม่มีสิทธิ์ใช้ไมโครโฟน — อนุญาตในการตั้งค่าโทรศัพท์", "dict_err": "ไม่มีการรู้จำเสียงพูด"}, "ja": {"dict_make": "リマインダーを作成", "dict_copy": "テキストをすべてコピー", "dict_ph": "マイクをタップして話してください…", "dict_listen": "聞いています… 止めるにはマイクをタップ", "dict_perm": "マイクへのアクセスがありません — 端末の設定で許可してください", "dict_err": "音声認識は利用できません"}, "ko": {"dict_make": "미리 알림 만들기", "dict_copy": "전체 텍스트 복사", "dict_ph": "마이크를 누르고 말하세요…", "dict_listen": "듣는 중… 멈추려면 마이크를 누르세요", "dict_perm": "마이크 접근이 꺼져 있습니다 — 휴대전화 설정에서 허용하세요", "dict_err": "음성 인식을 사용할 수 없습니다"}, "zh": {"dict_make": "创建提醒", "dict_copy": "复制全部文本", "dict_ph": "点按麦克风并说话…", "dict_listen": "正在聆听… 点按麦克风停止", "dict_perm": "无法使用麦克风 — 请在手机设置中允许", "dict_err": "语音识别不可用"}, "sw": {"dict_make": "Unda kikumbusho", "dict_copy": "Nakili maandishi yote", "dict_ph": "Gusa maikrofoni na uzungumze…", "dict_listen": "Ninasikiliza… gusa maikrofoni kusimamisha", "dict_perm": "Hakuna ruhusa ya maikrofoni — iruhusu kwenye mipangilio ya simu", "dict_err": "Utambuzi wa sauti haupatikani"}};
+Object.keys(DICT_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l] || {}, DICT_I18N[l]); });
+// ================= CONTINUOUS DICTATION (every microphone button) =================
+// One session per tap: phrases are inserted at the caret of the field (the text already written stays), a pause of 2 s keeps
+// listening, a second tap on the microphone stops. Android: native SpeechRecognizer (on-device when the language pack is installed).
+var DICT = {on: false, field: null, btn: null, pos: 0, end: 0, hook: null, replace: false, web: null, sess: 0};
+// spoken punctuation, for engines that do not add signs by themselves ("coma", "запятая" …)
+const DICT_PUNCT = {
+  ru: [['точка с запятой', ';'], ['вопросительный знак', '?'], ['восклицательный знак', '!'], ['двоеточие', ':'], ['запятая', ','], ['многоточие', '…'], ['новая строка', '\n'], ['новый абзац', '\n\n'], ['точка', '.']],
+  uk: [['крапка з комою', ';'], ['знак питання', '?'], ['знак оклику', '!'], ['двокрапка', ':'], ['кома', ','], ['три крапки', '…'], ['новий рядок', '\n'], ['крапка', '.']],
+  en: [['question mark', '?'], ['exclamation mark', '!'], ['exclamation point', '!'], ['semicolon', ';'], ['colon', ':'], ['comma', ','], ['full stop', '.'], ['period', '.'], ['new line', '\n'], ['new paragraph', '\n\n']],
+  es: [['signo de interrogación', '?'], ['signo de exclamación', '!'], ['punto y coma', ';'], ['dos puntos', ':'], ['coma', ','], ['punto y aparte', '\n'], ['nueva línea', '\n'], ['punto', '.']],
+  ca: [['signe d\'interrogació', '?'], ['punt i coma', ';'], ['dos punts', ':'], ['coma', ','], ['nova línia', '\n'], ['punt', '.']],
+  fr: [['point d\'interrogation', '?'], ['point d\'exclamation', '!'], ['point-virgule', ';'], ['deux-points', ':'], ['virgule', ','], ['à la ligne', '\n'], ['point', '.']],
+  de: [['fragezeichen', '?'], ['ausrufezeichen', '!'], ['semikolon', ';'], ['doppelpunkt', ':'], ['komma', ','], ['neue zeile', '\n'], ['punkt', '.']],
+  it: [['punto interrogativo', '?'], ['punto esclamativo', '!'], ['punto e virgola', ';'], ['due punti', ':'], ['virgola', ','], ['a capo', '\n'], ['punto', '.']],
+  pt: [['ponto de interrogação', '?'], ['ponto de exclamação', '!'], ['ponto e vírgula', ';'], ['dois pontos', ':'], ['vírgula', ','], ['nova linha', '\n'], ['ponto final', '.']],
+  pl: [['znak zapytania', '?'], ['wykrzyknik', '!'], ['średnik', ';'], ['dwukropek', ':'], ['przecinek', ','], ['nowa linia', '\n'], ['kropka', '.']]
+};
+function dictPunct(txt){
+  const L = DICT_PUNCT[LANG_EFF]; if(!L) return txt;
+  let s = txt;
+  L.forEach(([w, sign])=>{
+    const re = new RegExp('(^|\\s)' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[\\s.,;:!?])[.,]?', 'giu');
+    s = s.replace(re, (m, sp)=> sign === '\n' || sign === '\n\n' ? sign : sign);
+  });
+  return s.replace(/[ \t]+([.,;:!?…])/g, '$1').replace(/[ \t]*\n[ \t]*/g, '\n');
+}
+function dictAvail(){
+  if(window.AndroidBridge && AndroidBridge.dictStart) return !AndroidBridge.dictAvailable || !!AndroidBridge.dictAvailable();
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+// where the caret of a field was left (the mic button takes the focus away, the position is kept here)
+['focusin', 'click', 'keyup', 'select', 'touchend', 'input'].forEach(ev=> document.addEventListener(ev, e=>{
+  const el = e.target; if(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')){ try{ if(el.selectionStart != null) el._dc = [el.selectionStart, el.selectionEnd]; }catch(x){} }
+}, true));
+function dictPut(raw, final){
+  const f = DICT.field; if(!f) return;
+  let txt = String(raw || '');
+  if(final){ txt = dictPunct(txt); if(DICT.hook){ try{ const h = DICT.hook(String(raw)); if(h != null) txt = h; }catch(e){} } }
+  txt = txt.replace(/^[ \t]+|[ \t]+$/g, '');
+  const v = f.value, before = v.slice(0, DICT.pos), after = v.slice(DICT.end), multi = f.tagName === 'TEXTAREA';
+  let out = txt;
+  if(final && multi && !after && out && !/[.!?…:;\n]$/.test(out)) out += '.';
+  const starts = before.trim() === '' || /[.!?…]\s*$/.test(before) || /\n\s*$/.test(before);
+  if(!DICT.replace && out && starts) out = ucFirst(out);
+  else if(!DICT.replace && out && final && String(raw).charAt(0) !== String(raw).charAt(0).toUpperCase()) out = out.charAt(0).toLowerCase() + out.slice(1);   // the hook capitalises; mid-sentence the engine's own case wins
+  const lead = (out && before && !/[\s(«"“]$/.test(before) && !/^[.,;:!?)…»"”\n]/.test(out)) ? ' ' : '';
+  const trail = (final && out && after && !/^[\s.,;:!?)…]/.test(after) && !/\n$/.test(out)) ? ' ' : '';
+  const ins = lead + out + trail;
+  f.value = before + ins + after;
+  DICT.end = DICT.pos + ins.length;
+  try{ f.setSelectionRange(DICT.end, DICT.end); }catch(e){}
+  if(multi) try{ if(!after) f.scrollTop = f.scrollHeight; }catch(e){}
+  if(final){ DICT.pos = DICT.end; f._dc = [DICT.pos, DICT.pos]; f.dispatchEvent(new Event('input', {bubbles: true})); }
+}
+function dictStop(){
+  if(!DICT.on) return;
+  try{
+    if(DICT.web){ DICT.web.stop(); }
+    else if(window.AndroidBridge && AndroidBridge.dictStop) AndroidBridge.dictStop();
+  }catch(e){}
+  dictFinish();
+}
+function dictFinish(){
+  const f = DICT.field, b = DICT.btn;
+  DICT.on = false; DICT.field = null; DICT.btn = null; DICT.hook = null; DICT.web = null;
+  if(b) b.classList.remove('rec');
+  if(f) f.dispatchEvent(new Event('input', {bubbles: true}));
+}
+function dictToggle(field, btn, hook, opts){
+  if(DICT.on){ const same = DICT.field === field; dictStop(); if(same) return; }
+  opts = opts || {};
+  let pos = field.value.length, end = pos;
+  if(opts.replace){ pos = 0; end = field.value.length; }
+  else if(field._dc){ pos = Math.min(field._dc[0], field.value.length); end = Math.min(field._dc[1], field.value.length); }
+  if(!dictAvail()){
+    // no continuous engine: the old one-phrase dialog, the text still goes to the caret
+    DICT.field = field; DICT.pos = pos; DICT.end = end; DICT.hook = hook; DICT.replace = !!opts.replace;
+    const cb = (p, raw)=>{ const tx = String(raw || '').trim(); if(!tx){ DICT.field = null; return; } dictPut(tx, true); DICT.field = null; if(btn){ btn.classList.add('done'); setTimeout(()=> btn.classList.remove('done'), 1500); } };
+    cb.plain = true; startVoice(cb); return;
+  }
+  DICT.field = field; DICT.btn = btn; DICT.pos = pos; DICT.end = end; DICT.hook = hook; DICT.replace = !!opts.replace; DICT.on = true;
+  if(btn) btn.classList.add('rec');
+  const tag = VOICE_TAG;
+  if(window.AndroidBridge && AndroidBridge.dictStart){ AndroidBridge.dictStart(tag); }
+  else {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    try{
+      const rec = new SR(); rec.lang = tag; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = e=>{ for(let i = e.resultIndex; i < e.results.length; i++){ const r = e.results[i]; window.onDictEvent(r.isFinal ? 'final' : 'partial', r[0].transcript); } };
+      rec.onerror = ev=> window.onDictEvent('error', ev.error === 'not-allowed' ? 'perm' : 'net');
+      rec.onend = ()=> window.onDictEvent('end', '');
+      DICT.web = rec; rec.start();
+    }catch(e){ window.onDictEvent('error', 'na'); }
+  }
+}
+// events from Kotlin (or from the web engine)
+window.onDictEvent = function(type, text){
+  if(type === 'start'){ showToast('🎤 ' + t('dict_listen'), 2500); }
+  else if(type === 'partial'){ if(DICT.field) dictPut(text, false); }
+  else if(type === 'final'){ if(DICT.field) dictPut(text, true); }
+  else if(type === 'end'){ dictFinish(); }
+  else if(type === 'error'){ dictFinish(); showToast('🎤 ' + t(text === 'perm' ? 'dict_perm' : 'dict_err'), 4000); }
+};
+// the copy button next to the microphone: the whole text of the field goes to the clipboard
+function dictAddCopy(vin){
+  if(vin.querySelector('.vcopy')) return;
+  const mic = vin.querySelector('.vmic'), f = vin.querySelector('input, textarea'); if(!mic || !f) return;
+  if((f.getAttribute('type') || '').toLowerCase() === 'search' || f.classList.contains('lsearch') || f.closest('.psearch')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'vcopy'; b.textContent = '📋'; b.title = t('dict_copy'); b.setAttribute('aria-label', t('dict_copy'));
+  b.onclick = ()=>{ const tx = f.value; if(!tx.trim()) return; calcCopyText(tx, b); showToast('📋 ✓ ' + t('dict_copy'), 1500); };
+  mic.after(b); vin.classList.add('vc');
+}
+// the one-click button: dictate, then make the reminder from the whole text
+function openVoiceSheet(){
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<button class="close" id="vsClose">✕</button>
+    <h2 style="margin:6px 0 10px">🎤</h2><div class="field"><label for="vsText">${esc(t('dict_ph'))}</label><div class="vin"><textarea id="vsText" rows="7"></textarea><button type="button" class="vmic" id="vsMic" aria-label="🎤">${MIC}</button></div></div>
+    <div class="foot-sticky"><button class="save-btn" id="vsMake">${esc(t('dict_make'))}</button></div>`;
+  const ta = document.getElementById('vsText'), mic = document.getElementById('vsMic');
+  const go = ()=> dictToggle(ta, mic, null);
+  mic.onclick = go;
+  document.getElementById('vsClose').onclick = ()=>{ dictStop(); closeSheet(); };
+  document.getElementById('vsMake').onclick = ()=>{ dictStop(); const tx = ta.value.trim(); if(!tx){ go(); return; } closeSheet(); voiceTarget = null; window.onVoiceResult(tx, null); };
+  document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
+  micScan(sheet);
+  setTimeout(go, 250);
+}
 
 // ================= DICTATION IN EVERY FREE-TEXT FIELD =================
 // A microphone button is added to each text / search input and textarea (also to the ones created later by sheets).
@@ -15833,19 +15967,10 @@ function micField(el){
   par.insertBefore(w, el); w.appendChild(el);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'vmic'; b.title = '🎤'; b.setAttribute('aria-label', '🎤'); b.innerHTML = MIC;
   w.appendChild(b);
-  b.onclick = ()=>{
-    const cb = (p, raw)=>{
-      const text = String(raw || '').trim(); if(!text) return;
-      const replace = ty === 'search' || el.classList.contains('lsearch');
-      el.value = (!replace && el.value.trim()) ? el.value.trim() + ' ' + text : text;
-      el.dispatchEvent(new Event('input', {bubbles:true}));
-      b.classList.add('done'); setTimeout(()=>b.classList.remove('done'), 1500);
-      showToast('🎤 ✓ ' + text, 3000);
-    };
-    cb.plain = true; startVoice(cb);
-  };
+  b.onclick = ()=> dictToggle(el, b, null, {replace: ty === 'search' || el.classList.contains('lsearch')});
+  dictAddCopy(w);
 }
-function micScan(root){ (root || document).querySelectorAll('input, textarea').forEach(micField); }
+function micScan(root){ (root || document).querySelectorAll('input, textarea').forEach(micField); (root || document).querySelectorAll('.vin').forEach(dictAddCopy); }
 (function(){
   let q = 0;
   new MutationObserver(()=>{ if(q) return; q = requestAnimationFrame(()=>{ q = 0; micScan(); }); }).observe(document.body, {childList:true, subtree:true});

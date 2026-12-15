@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- dictation: continuous speech recognition inside the app (on-device when the language pack is installed) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+    </queries>
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- offline pedometer: the hardware step counter of the phone (no GPS) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
