@@ -357,3 +357,4 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 
 ## Dictation settings everywhere
 - `dictSetHTML()/dictSetWire()`: one shared row (seconds 1–100, «until I tap again») shown in the reminder form, the planning form and the Settings page (`#dictSetHost`); all copies stay in sync; `prefs.__voiceSecs/__voiceManual` govern every dictation: `dictToggle` now stops by itself after N s of silence (monitor `DICT.mon`), unless the checkbox is on.
+- Repeated `=` now also works after an explicit `+` (`CALC.opSet`): `5 + =` → 10, 15, 20…; `5 − =` → 0; `8 ÷ =` → 1; same rule for every operator.

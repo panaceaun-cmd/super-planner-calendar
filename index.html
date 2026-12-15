@@ -12722,18 +12722,19 @@ const calcFracStr = f=> f.n + '/' + f.d;
 function calcKey(k){
   try{
     if(k !== '=') CALC.rep = null;
+    if(k !== '+' && k !== '-' && k !== '×' && k !== '÷' && k !== '=') CALC.opSet = false;
     if(/^\d$/.test(k)){ if(CALC.cur.indexOf('/') >= 0) CALC.cur = ''; if(CALC.cur.replace(/[-.]/g, '').length < 20000) CALC.cur = (CALC.cur === '0' ? '' : CALC.cur) + k; }
     else if(k === ','){ if(CALC.cur.indexOf('/') >= 0) CALC.cur = ''; if(CALC.cur.indexOf('.') < 0) CALC.cur = (CALC.cur || '0') + '.'; }
-    else if(k === '+' || k === '-' || k === '×' || k === '÷'){ if(CALC.cur !== '') calcCommit(); CALC.pend = k; }
+    else if(k === '+' || k === '-' || k === '×' || k === '÷'){ if(CALC.cur !== '') calcCommit(); CALC.pend = k; CALC.opSet = true; }
     else if(k === '='){
       let st = 0; for(let i = CALC.rows.length - 1; i >= 0; i--) if(CALC.rows[i].k === 'x'){ st = i + 1; break; }
       const hasPrev = CALC.rows.slice(st).some(r=> r.k === 'n'), lastRow = CALC.rows[CALC.rows.length - 1];
       if(CALC.cur !== ''){ const op = CALC.pend, v = CALC.cur; calcCommit(); if(hasPrev) CALC.rep = {op, v}; }
-      else if(hasPrev && CALC.pend !== '+' && lastRow && lastRow.k === 'n'){                // 5 × =  →  5 × 5
+      else if(hasPrev && (CALC.pend !== '+' || CALC.opSet) && lastRow && lastRow.k === 'n'){                // 5 × =  →  5 × 5
         const v = calcFracStr(calcTotalFrac()); CALC.rows.push({k: 'n', op: CALC.pend, v}); CALC.rep = {op: CALC.pend, v};
       }
       else if(lastRow && lastRow.k === 's' && CALC.rep){ CALC.rows.push({k: 'n', op: CALC.rep.op, v: CALC.rep.v}); }       // every further "=" repeats it
-      const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') CALC.rows.push({k: 's', v: calcFracStr(calcTotalFrac())}); CALC.pend = '+';
+      const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') CALC.rows.push({k: 's', v: calcFracStr(calcTotalFrac())}); CALC.pend = '+'; CALC.opSet = false;
     }
     else if(k === '%'){ const v = calcFrac(CALC.cur); if(v){ const has = CALC.rows.some(r=> r.k === 'n'); const r = CX.div(has ? CX.mul(calcTotalFrac(), v) : v, CX.mk(100n)); const p = CX.dec(r, 400); CALC.cur = (!p.per && !p.trunc) ? (p.neg ? '-' : '') + p.int + (p.pre ? '.' + p.pre : '') : calcFracStr(r); } }
     else if(k === 'AC'){ CALC.cur = ''; CALC.pend = '+'; const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k !== 'x') CALC.rows.push({k: 'x'}); }
