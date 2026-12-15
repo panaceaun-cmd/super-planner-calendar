@@ -728,6 +728,18 @@ html .vin .vmic.rec{box-shadow:0 0 0 2px #e53935 !important; background:rgba(229
 html .vin .vcopy{position:absolute; inset-inline-end:46px; top:4px; width:36px; height:34px; border:none !important; background:transparent !important; box-shadow:none !important; font-size:1.2rem; padding:0 !important; min-width:0; cursor:pointer; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent;}
 html .vin input ~ .vcopy{top:50%; transform:translateY(-50%);}
 html .vin .vcopy:active{opacity:.7;}
+#vlisten{position:fixed; inset:0; z-index:9000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px;}
+#vlisten .vl-box{position:relative; width:100%; max-width:420px; background:var(--card,#fff); color:var(--ink,#000); border-radius:20px; padding:22px 16px 16px; text-align:center; box-shadow:0 8px 30px rgba(0,0,0,.4);}
+#vlisten .vl-x{position:absolute; top:6px; inset-inline-end:8px; background:none; border:none; font-size:1.8rem; cursor:pointer; color:inherit;}
+#vlisten .vl-mic{background:rgba(229,57,53,.14); border:3px solid #e53935; border-radius:50%; width:96px; height:96px; padding:0; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; cursor:pointer; animation:vrec 1.1s ease-in-out infinite;}
+#vlisten .vl-mic .mic-img{height:66px; width:auto; pointer-events:none;}
+#vlisten .vl-txt{min-height:64px; max-height:34vh; overflow-y:auto; font-size:1.15rem; font-weight:700; word-break:break-word; text-align:start; padding:8px 4px;}
+#vlisten .vl-hint{font-size:.85rem; opacity:.75; margin:6px 0 12px;}
+#vlisten .vl-done{width:100%; padding:12px; border:none; border-radius:12px; background:#1fa23a; color:#fff; font-size:1.05rem; font-weight:800; cursor:pointer;}
+.vsetrow{background:rgba(30,100,200,.07); border-radius:12px; padding:6px 10px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px;}
+.vsetrow > label:first-child{flex:1 1 auto; margin:0; font-size:.8rem;}
+.vsetrow #fVoiceSecs{width:70px; flex:0 0 auto; font-size:1rem; font-weight:700; padding:3px 6px; margin:0;}
+.vsetrow .silent-row{flex:1 1 100%; margin:0; padding:0; font-size:.8rem; line-height:1.2;}
 html .vin .vmic.done{box-shadow:0 0 0 2px #1e9e45 !important; background:rgba(30,158,69,.18) !important;}
 /* own reminders in the day window: tap to change in place */
 .dayrem{border:1px solid var(--border); border-radius:12px; margin:8px 0; background:var(--card); overflow:hidden;}
@@ -15381,6 +15393,8 @@ function openReminderForm(existing, prefill, back){
       </div>
     </div>
     <label class="silent-row" id="fContactRow" style="display:none"><input type="checkbox" id="fContact"> <span>👤 ${esc(t('bd_contact'))}</span></label>
+    ${existing ? '' : `<div class="field vsetrow"><label for="fVoiceSecs">🎤 ${esc(t('dict_secs'))}</label><input type="number" id="fVoiceSecs" min="1" max="100" step="1" inputmode="numeric" value="${Math.max(1, Math.min(100, Math.round(+prefs.__voiceSecs || 2)))}">
+      <label class="silent-row"><input type="checkbox" id="fVoiceManual"${prefs.__voiceManual ? ' checked' : ''}> <span>${esc(t('dict_manual'))}</span></label></div>`}
     <div class="field"><label for="fTitle">${t('f_title')}</label><div class="vin"><input type="text" id="fTitle" placeholder="${t('f_title_ph')}"><span id="fTitleHint" style="display:none;position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;color:#9a9a9a;white-space:nowrap;overflow:hidden;max-width:60%"></span><button type="button" class="vmic" data-for="fTitle" aria-label="🎤 ${esc(t('f_title'))}" title="🎤">${MIC}</button></div></div>
     <div class="field"><label for="fNote">${t('f_note')}</label><div class="vin"><textarea id="fNote" placeholder="${t('f_note_ph')}"></textarea><button type="button" class="vmic" data-for="fNote" aria-label="🎤 ${esc(t('f_note'))}" title="🎤">${MIC}</button></div></div>
     <div class="field"><label>${t('f_date')}</label><input type="date" id="fDate"></div>
@@ -15512,6 +15526,13 @@ function openReminderForm(existing, prefill, back){
     requestAnimationFrame(()=>{ if(btns[6].offsetTop > btns[0].offsetTop) document.getElementById('wdays').classList.add('grid4'); });
   }
   sheet.querySelectorAll('#advanceGroup input').forEach(cb=>{ cb.checked = (r.advances||[]).includes(cb.value); });
+  { const vs = sheet.querySelector('#fVoiceSecs'), vm = sheet.querySelector('#fVoiceManual');
+    if(vs && vm){
+      const sync = ()=>{ vs.disabled = vm.checked; };
+      vs.onchange = ()=>{ let n = Math.round(+vs.value || 2); n = Math.max(1, Math.min(100, n)); vs.value = n; prefs.__voiceSecs = n; savePrefs(); };
+      vm.onchange = ()=>{ prefs.__voiceManual = vm.checked; savePrefs(); sync(); };
+      sync();
+    } }
   let selType = r.type||'recordatorio';
   const typeRow = sheet.querySelector('#typeRow');
   const cRow = sheet.querySelector('#fContactRow'), cBox = sheet.querySelector('#fContact');
@@ -15862,15 +15883,7 @@ function startVoice(target){
     showToast(t('toast_voice_only'));
   }
 }
-document.getElementById('voiceBtn').onclick = ()=>{
-  // the same form as «add by hand»: the dictated text goes to the title, the date, time, repeat and type said in it are set in the form
-  openReminderForm(null);
-  // open at the kind row (Reminder / Birthday / Note / Local holiday): the text, the date and the time are all in view
-  const sh = document.getElementById('sheet'), tr = sh.querySelector('#typeRow');
-  if(tr){ const f = tr.closest('.field') || tr; sh.scrollTop = 0; sh.scrollTop = f.getBoundingClientRect().top - sh.getBoundingClientRect().top - 6; }
-  const mic = document.querySelector('#sheet .vmic[data-for="fTitle"]');
-  if(mic) setTimeout(()=> mic.click(), 250);
-};
+document.getElementById('voiceBtn').onclick = ()=>{ if(dictAvail()) voiceListen(); else startVoice(null); };
 // the label comes from i18n with a leading microphone emoji; the picture button has its own icon
 (function voiceLabel(){
   const el = document.querySelector('#voiceBtn .vtxt'); if(!el) return;
@@ -15982,6 +15995,7 @@ function dictToggle(field, btn, hook, opts){
 }
 // events from Kotlin (or from the web engine)
 window.onDictEvent = function(type, text){
+  if(VL) vlEvent(type, text);
   if(type === 'start'){ showToast('🎤 ' + t('dict_listen'), 2500); }
   else if(type === 'partial'){ if(DICT.field) dictPut(text, false); }
   else if(type === 'final'){ if(DICT.field) dictPut(text, true); }
@@ -15996,6 +16010,75 @@ function dictAddCopy(vin){
   const b = document.createElement('button'); b.type = 'button'; b.className = 'vcopy'; b.textContent = '📋'; b.title = t('dict_copy'); b.setAttribute('aria-label', t('dict_copy'));
   b.onclick = ()=>{ const tx = f.value; if(!tx.trim()) return; calcCopyText(tx, b); showToast('📋 ✓ ' + t('dict_copy'), 1500); };
   mic.after(b); vin.classList.add('vc');
+}
+
+const DICT2_I18N = {"ru": {"dict_secs": "Слушать, секунд (пауза в конце)", "dict_manual": "Слушать, пока я снова не нажму на микрофон", "dict_done": "Готово"}, "es": {"dict_secs": "Escuchar, segundos (pausa final)", "dict_manual": "Escuchar hasta que vuelva a tocar el micrófono", "dict_done": "Hecho"}, "en": {"dict_secs": "Listen for, seconds (final pause)", "dict_manual": "Keep listening until I tap the microphone again", "dict_done": "Done"}, "ca": {"dict_secs": "Escoltar, segons (pausa final)", "dict_manual": "Escoltar fins que torni a tocar el micròfon", "dict_done": "Fet"}, "gl": {"dict_secs": "Escoitar, segundos (pausa final)", "dict_manual": "Escoitar ata que volva tocar o micrófono", "dict_done": "Feito"}, "eu": {"dict_secs": "Entzun, segundo (amaierako pausa)", "dict_manual": "Entzun mikrofonoa berriro ukitu arte", "dict_done": "Eginda"}, "fr": {"dict_secs": "Écouter, secondes (pause finale)", "dict_manual": "Écouter jusqu'à ce que je touche de nouveau le micro", "dict_done": "Terminé"}, "de": {"dict_secs": "Zuhören, Sekunden (Schlusspause)", "dict_manual": "Zuhören, bis ich das Mikrofon erneut antippe", "dict_done": "Fertig"}, "it": {"dict_secs": "Ascolta, secondi (pausa finale)", "dict_manual": "Ascolta finché non tocco di nuovo il microfono", "dict_done": "Fatto"}, "pt": {"dict_secs": "Ouvir, segundos (pausa final)", "dict_manual": "Ouvir até eu tocar novamente no microfone", "dict_done": "Concluído"}, "ro": {"dict_secs": "Ascultă, secunde (pauză finală)", "dict_manual": "Ascultă până ating din nou microfonul", "dict_done": "Gata"}, "uk": {"dict_secs": "Слухати, секунд (пауза в кінці)", "dict_manual": "Слухати, доки я знову не торкнусь мікрофона", "dict_done": "Готово"}, "pl": {"dict_secs": "Słuchaj, sekund (pauza końcowa)", "dict_manual": "Słuchaj, aż ponownie dotknę mikrofonu", "dict_done": "Gotowe"}, "cs": {"dict_secs": "Poslouchat, sekund (závěrečná pauza)", "dict_manual": "Poslouchat, dokud znovu neklepnu na mikrofon", "dict_done": "Hotovo"}, "sk": {"dict_secs": "Počúvať, sekúnd (záverečná pauza)", "dict_manual": "Počúvať, kým znova neťuknem na mikrofón", "dict_done": "Hotovo"}, "sl": {"dict_secs": "Poslušaj, sekund (končni premor)", "dict_manual": "Poslušaj, dokler znova ne tapnem mikrofona", "dict_done": "Končano"}, "hr": {"dict_secs": "Slušaj, sekundi (završna stanka)", "dict_manual": "Slušaj dok ponovno ne dodirnem mikrofon", "dict_done": "Gotovo"}, "sr": {"dict_secs": "Слушај, секунди (завршна пауза)", "dict_manual": "Слушај док поново не додирнем микрофон", "dict_done": "Готово"}, "bg": {"dict_secs": "Слушай, секунди (пауза накрая)", "dict_manual": "Слушай, докато не докосна микрофона отново", "dict_done": "Готово"}, "sq": {"dict_secs": "Dëgjo, sekonda (pauza e fundit)", "dict_manual": "Dëgjo derisa të prek përsëri mikrofonin", "dict_done": "U krye"}, "el": {"dict_secs": "Ακρόαση, δευτερόλεπτα (τελική παύση)", "dict_manual": "Ακρόαση μέχρι να πατήσω ξανά το μικρόφωνο", "dict_done": "Τέλος"}, "tr": {"dict_secs": "Dinle, saniye (son duraklama)", "dict_manual": "Mikrofona tekrar dokunana kadar dinle", "dict_done": "Bitti"}, "az": {"dict_secs": "Dinlə, saniyə (son fasilə)", "dict_manual": "Mikrofona yenidən toxunana qədər dinlə", "dict_done": "Hazırdır"}, "ka": {"dict_secs": "მოსმენა, წამი (ბოლო პაუზა)", "dict_manual": "მოსმენა, სანამ მიკროფონს ხელახლა არ შევეხები", "dict_done": "მზადაა"}, "hy": {"dict_secs": "Լսել, վայրկյան (վերջնական դադար)", "dict_manual": "Լսել, մինչև նորից սեղմեմ խոսափողը", "dict_done": "Պատրաստ է"}, "nl": {"dict_secs": "Luisteren, seconden (slotpauze)", "dict_manual": "Blijf luisteren tot ik opnieuw op de microfoon tik", "dict_done": "Klaar"}, "da": {"dict_secs": "Lyt, sekunder (afsluttende pause)", "dict_manual": "Lyt, indtil jeg trykker på mikrofonen igen", "dict_done": "Færdig"}, "nb": {"dict_secs": "Lytt, sekunder (avsluttende pause)", "dict_manual": "Lytt til jeg trykker på mikrofonen igjen", "dict_done": "Ferdig"}, "sv": {"dict_secs": "Lyssna, sekunder (avslutande paus)", "dict_manual": "Lyssna tills jag trycker på mikrofonen igen", "dict_done": "Klar"}, "fi": {"dict_secs": "Kuuntele, sekuntia (lopputauko)", "dict_manual": "Kuuntele, kunnes napautan mikrofonia uudelleen", "dict_done": "Valmis"}, "et": {"dict_secs": "Kuula, sekundit (lõpupaus)", "dict_manual": "Kuula, kuni puudutan mikrofoni uuesti", "dict_done": "Valmis"}, "lv": {"dict_secs": "Klausīties, sekundes (beigu pauze)", "dict_manual": "Klausīties, līdz atkal pieskaršos mikrofonam", "dict_done": "Gatavs"}, "lt": {"dict_secs": "Klausyti, sekundės (baigiamoji pauzė)", "dict_manual": "Klausyti, kol vėl paliesiu mikrofoną", "dict_done": "Baigta"}, "hu": {"dict_secs": "Hallgatás, másodperc (záró szünet)", "dict_manual": "Hallgat, amíg újra meg nem koppintom a mikrofont", "dict_done": "Kész"}, "ar": {"dict_secs": "الاستماع، ثوانٍ (الصمت الأخير)", "dict_manual": "الاستماع حتى أضغط على الميكروفون مرة أخرى", "dict_done": "تم"}, "he": {"dict_secs": "האזנה, שניות (הפסקה סופית)", "dict_manual": "להמשיך להאזין עד שאקיש שוב על המיקרופון", "dict_done": "בוצע"}, "fa": {"dict_secs": "گوش دادن، ثانیه (مکث پایانی)", "dict_manual": "گوش دادن تا دوباره روی میکروفون بزنم", "dict_done": "تمام"}, "ur": {"dict_secs": "سننے کے سیکنڈ (آخری وقفہ)", "dict_manual": "مائیکروفون دوبارہ ٹیپ کرنے تک سنتے رہیں", "dict_done": "ہو گیا"}, "hi": {"dict_secs": "सुनें, सेकंड (अंतिम विराम)", "dict_manual": "जब तक मैं माइक्रोफ़ोन फिर न दबाऊं तब तक सुनें", "dict_done": "हो गया"}, "bn": {"dict_secs": "শুনুন, সেকেন্ড (শেষ বিরতি)", "dict_manual": "আমি আবার মাইক্রোফোনে ট্যাপ না করা পর্যন্ত শুনুন", "dict_done": "হয়েছে"}, "pa": {"dict_secs": "ਸੁਣੋ, ਸਕਿੰਟ (ਆਖਰੀ ਠਹਿਰਾਅ)", "dict_manual": "ਜਦੋਂ ਤੱਕ ਮੈਂ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਦੁਬਾਰਾ ਨਾ ਦਬਾਵਾਂ ਸੁਣਦੇ ਰਹੋ", "dict_done": "ਹੋ ਗਿਆ"}, "id": {"dict_secs": "Dengarkan, detik (jeda akhir)", "dict_manual": "Dengarkan sampai saya mengetuk mikrofon lagi", "dict_done": "Selesai"}, "ms": {"dict_secs": "Dengar, saat (jeda akhir)", "dict_manual": "Dengar sehingga saya ketik mikrofon semula", "dict_done": "Selesai"}, "tl": {"dict_secs": "Making-dinig, segundo (huling paghinto)", "dict_manual": "Makinig hanggang i-tap ko muli ang mikropono", "dict_done": "Tapos na"}, "vi": {"dict_secs": "Nghe, giây (quãng nghỉ cuối)", "dict_manual": "Nghe cho đến khi tôi chạm vào micro lần nữa", "dict_done": "Xong"}, "th": {"dict_secs": "ฟัง กี่วินาที (หยุดพักท้าย)", "dict_manual": "ฟังจนกว่าฉันจะแตะไมโครโฟนอีกครั้ง", "dict_done": "เสร็จ"}, "ja": {"dict_secs": "聞き取り秒数（最後の無音）", "dict_manual": "もう一度マイクをタップするまで聞き続ける", "dict_done": "完了"}, "ko": {"dict_secs": "듣기 시간(초, 마지막 정적)", "dict_manual": "마이크를 다시 누를 때까지 계속 듣기", "dict_done": "완료"}, "zh": {"dict_secs": "聆听秒数（结尾停顿）", "dict_manual": "持续聆听，直到我再次点按麦克风", "dict_done": "完成"}, "sw": {"dict_secs": "Sikiliza, sekunde (kimya cha mwisho)", "dict_manual": "Sikiliza hadi nitakapogusa maikrofoni tena", "dict_done": "Imekamilika"}};
+Object.keys(DICT2_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l] || {}, DICT2_I18N[l]); });
+
+// ===== one-click reminder: listen first, then the usual form opens with the text and the spoken parameters =====
+var VL = null;
+function voiceListen(){
+  if(VL) return;
+  const secs = Math.max(1, Math.min(100, Math.round(+prefs.__voiceSecs || 2))), manual = !!prefs.__voiceManual;
+  const vt = document.createElement('input'); vt.type = 'text';
+  const pn = document.createElement('div'); pn.id = 'vlisten';
+  pn.innerHTML = '<div class="vl-box"><button type="button" class="vl-x" aria-label="✕">✕</button><button type="button" class="vl-mic" aria-label="🎤">' + MIC + '</button>'
+    + '<div class="vl-txt"></div><div class="vl-hint"></div><button type="button" class="vl-done">' + esc(t('dict_done')) + '</button></div>';
+  document.body.appendChild(pn);
+  VL = {vt, pn, secs, manual, at: Date.now(), t0: Date.now(), spoken: false, last: '', timer: setInterval(vlTick, 200)};
+  pn.querySelector('.vl-mic').onclick = ()=> vlFinish(); pn.querySelector('.vl-done').onclick = ()=> vlFinish();
+  pn.querySelector('.vl-x').onclick = ()=> vlClose(true);
+  dictToggle(vt, pn.querySelector('.vl-mic'), null);
+  vlTick();
+}
+function vlClose(cancel){
+  const v = VL; if(!v) return null; VL = null;
+  clearInterval(v.timer); try{ dictStop(); }catch(e){} v.pn.remove();
+  return v;
+}
+function vlFinish(silent){
+  const v = vlClose(false); if(!v) return;
+  const text = v.vt.value.replace(/\s+/g, ' ').trim();
+  if(!text){ if(silent !== true) showToast(t('toast_voice_none')); return; }
+  voiceOpenForm(text, null);
+}
+function vlTick(){
+  const v = VL; if(!v) return;
+  const now = Date.now(), txt = v.vt.value;
+  v.pn.querySelector('.vl-txt').textContent = txt;
+  const h = v.pn.querySelector('.vl-hint');
+  if(v.manual) h.textContent = t('dict_listen');
+  else if(v.spoken){ const left = Math.max(0, v.secs - (now - v.at) / 1000); h.textContent = '… ' + left.toFixed(1) + ' s'; if(left <= 0) vlFinish(); }
+  else { h.textContent = t('dict_listen'); if(now - v.t0 > Math.max(v.secs, 10) * 1000) vlFinish(); }
+}
+function vlEvent(type, text){
+  const v = VL; if(!v) return;
+  if((type === 'partial' || type === 'final') && text && text !== v.last){ v.last = text; v.at = Date.now(); v.spoken = true; }
+  else if(type === 'end' || type === 'error'){ setTimeout(()=> vlFinish(type === 'error'), 0); }
+}
+// the usual «add» form with everything that was said: the whole text stays in the title, the date, time, repeat and kind
+// (reminder / birthday / note / local holiday) named in the phrase are already set
+function voiceOpenForm(text, r){
+  const raw = String(text).replace(/\s+/g, ' ').trim();
+  let pr = r; if(!pr){ try{ pr = voiceParse(raw, LANG_EFF); }catch(e){ pr = null; } }
+  const pre = pr ? Object.assign({}, pr) : {note: '', date: todayISO, time: '09:00', recurrence: 'none', advances: ['d0']};
+  const said = [];
+  if(pre._dateSet) said.push(fdate(new Date(pre.date + 'T00:00:00'), {day: 'numeric', month: 'long'}));
+  if(pre._timeSet) said.push(pre.time);
+  delete pre._dateSet; delete pre._timeSet;
+  pre.title = ucFirst(raw); pre.note = pre.note || '';
+  pre.type = voiceType(raw) || 'recordatorio';
+  pre.id = 'rem_' + Date.now();
+  if((pre.type === 'cumpleanos' || pre.type === 'festivo-local') && (!pre.recurrence || pre.recurrence === 'none')) pre.recurrence = 'yearly';
+  // a one-off time that already passed today moves to tomorrow, so the alarm still rings
+  const now = new Date(), at = new Date(pre.date + 'T' + (pre.time || '09:00') + ':00');
+  if((pre.recurrence || 'none') === 'none' && pre.type === 'recordatorio' && at < now && pre.date === isoOf(now)){ const d = new Date(now); d.setDate(d.getDate() + 1); pre.date = isoOf(d); }
+  if(pre.recurrence === 'weekly') pre.days = [new Date(pre.date + 'T00:00:00').getDay()];
+  try{ openReminderForm(null, pre); }catch(e){ return; }
+  // open at the kind row, so the text, the date and the time are all in view
+  const sh = document.getElementById('sheet'), tr = sh.querySelector('#typeRow');
+  if(tr){ const f = tr.closest('.field') || tr; sh.scrollTop = 0; sh.scrollTop = f.getBoundingClientRect().top - sh.getBoundingClientRect().top - 6; }
+  showToast('🎤 ✓ ' + (said.length ? said.join(' · ') : t('toast_voice_check')), 4000);
 }
 
 // ================= DICTATION IN EVERY FREE-TEXT FIELD =================
@@ -16037,24 +16120,7 @@ window.onVoiceResult = function(text, spokenLang){
   if(!r && L!==LANG_EFF){ try{ r = voiceParse(String(text), LANG_EFF); }catch(e){ r = null; } }
   // dictation into the open form
   if(target && (target.plain || document.getElementById('saveReminderBtn') || document.getElementById('plSave'))){ try{ target(r, String(text)); }catch(e){} return; }
-  if(r){ delete r._dateSet; delete r._timeSet; }
-  if(!r || !r.title){ openReminderForm(null, r || undefined); showToast(t('toast_voice_check')); return; }
-  // one click = saved (then opened for editing, see below). A one-off time that already passed today moves to tomorrow,
-  // so the alarm still rings ("call mum at 9" said at 10:00).
-  const now = new Date();
-  const at = new Date(r.date+'T'+(r.time||'09:00')+':00');
-  if(r.recurrence==='none' && at < now && r.date===isoOf(now)){
-    const d = new Date(now); d.setDate(d.getDate()+1); r.date = isoOf(d);
-  }
-  if(r.recurrence==='weekly') r.days = [new Date(r.date+'T00:00:00').getDay()];
-  r.id = 'rem_'+Date.now();
-  reminders.push(r);
-  saveReminders(); scheduleAllAdvances(r);
-  flashRemId = r.id; renderReminders(); flashRemId = null;
-  const when = fdate(new Date(r.date+'T00:00:00'),{day:'numeric',month:'long'}) + (r.time ? ' · '+r.time : '');
-  showToast('✅ '+t('toast_rem_saved')+': '+r.title+' · '+when, 5000);
-  // one click = saved AND opened: the new reminder appears in the edit form for corrections
-  try{ openReminderForm(r); }catch(e){}
+  voiceOpenForm(String(text), r);
 };
 
 

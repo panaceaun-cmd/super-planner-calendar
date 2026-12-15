@@ -644,8 +644,8 @@ class MainActivity : AppCompatActivity() {
             if (!dictOn) return
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
-                    // silence: keep listening; stop by itself after 15 s without any words
-                    if (System.currentTimeMillis() - dictIdleSince > 15000) dictEnd(true) else dictAgain(150)
+                    // silence: keep listening; stop by itself after 2 min without any words (the page decides earlier)
+                    if (System.currentTimeMillis() - dictIdleSince > 120000) dictEnd(true) else dictAgain(150)
                 }
                 SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> dictAgain(500)
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> { dictEmit("error", "perm"); dictEnd(true) }

@@ -347,3 +347,9 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 
 ## Black captions
 - `#calSelBtn` and `#planBtn` (not active) texts: `color:#000 !important`, weight 800, no shadow/opacity in every light theme (white only in the non-aero dark theme). Test section 38.
+
+## One-click reminder: listen first
+- `voiceListen()` (panel `#vlisten`): the button now only listens; silence for N seconds after the last spoken words (default 2, `prefs.__voiceSecs`, 1…100) ends it, or — with the checkbox `prefs.__voiceManual` — only a second tap on the microphone / «Done». Then `voiceOpenForm(text)` opens the usual add form: whole text in the title, date/time/repeat/kind from the speech, scrolled to the kind row.
+- The two settings sit in the form above «Название» (only in a new reminder). The engine itself stops after 2 min of silence (Kotlin) — the page decides earlier.
+- If no continuous engine exists the old one-phrase dialog is used and opens the same form (`onVoiceResult` → `voiceOpenForm`).
+- 3 new i18n keys (dict_secs, dict_manual, dict_done), 50 languages, translations by Claude.
