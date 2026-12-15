@@ -668,6 +668,8 @@ html.aero #wxBtn.on::after, html.aero #planBtn.on::after{display:none !important
 .calcrow #calSelBtn{flex:1.15 1 0 !important; height:52px !important; min-height:52px;}
 .calcrow #calcBtn{flex:1 1 0 !important; text-overflow:clip !important;}
 .calcrow #calSelT{white-space:normal !important; line-height:1.12 !important; font-size:.74rem; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; word-break:break-word;}
+/* the glossy highlight of the aero buttons was drawn OVER the text and washed its upper half out to grey: no highlight on the text buttons of the calendar rows */
+html.aero #calSelBtn::after, html.aero #planBtn::after, html.aero #wxBtn::after, html.aero #allHolBtn::after, html.aero #calcBtn::after{display:none !important; content:none !important;}
 /* captions of «Ваши календари» and «Планирование…» are pure black and heavy (never grey), in every light theme */
 #calSelBtn, #calSelBtn *, #planBtn:not(.on), #planBtn:not(.on) *{color:#000 !important; font-weight:800 !important; text-shadow:none !important; opacity:1 !important;}
 :root[data-theme="dark"]:not(.aero) #calSelBtn, :root[data-theme="dark"]:not(.aero) #calSelBtn *, :root[data-theme="dark"]:not(.aero) #planBtn:not(.on), :root[data-theme="dark"]:not(.aero) #planBtn:not(.on) *{color:#fff !important;}

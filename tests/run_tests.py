@@ -746,6 +746,7 @@ async def main():
             # 38. captions of the calendar selector and of the planning button are black
             b, pg = await new_page(p, {'__lang': 'ru'})
             check('«Ваши календари» and «Планирование» captions are pure black and bold', await pg.evaluate("['#calSelBtn','#calSelT','#planBtn'].every(q=>{const c=getComputedStyle(document.querySelector(q)); return c.color==='rgb(0, 0, 0)' && parseInt(c.fontWeight)>=800;})"))
+            check('no glossy overlay is drawn over the captions of the calendar-row buttons', await pg.evaluate("['#calSelBtn','#planBtn','#wxBtn','#allHolBtn','#calcBtn'].every(q=>{const c=getComputedStyle(document.querySelector(q),'::after'); return c.display==='none' || c.content==='none' || c.content==='normal';})"))
             await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})

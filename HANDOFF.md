@@ -353,3 +353,4 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - The two settings sit in the form above «Название» (only in a new reminder). The engine itself stops after 2 min of silence (Kotlin) — the page decides earlier.
 - If no continuous engine exists the old one-phrase dialog is used and opens the same form (`onVoiceResult` → `voiceOpenForm`).
 - 3 new i18n keys (dict_secs, dict_manual, dict_done), 50 languages, translations by Claude.
+- Real cause of the grey captions: the white gloss `::after` of the aero buttons lay over the text (top 46 %, 75 % white). Gloss removed on `#calSelBtn #planBtn #wxBtn #allHolBtn #calcBtn`.
