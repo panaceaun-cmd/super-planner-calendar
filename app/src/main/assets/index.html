@@ -13908,7 +13908,7 @@ function openPlanForm(existing, pre){
     const field = $(btn.dataset.for);
     dictToggle(field, btn, (raw)=>{
       let p = null; try{ p = voiceParse(raw, LANG_EFF); }catch(e){}
-      return ((field.id === 'plTitle' && p && p.title) ? p.title : raw).trim();
+      return dictPunct(raw).trim();
     });
   });
   sheet.querySelectorAll('#plColors .sw').forEach(b=> b.onclick = ()=>{ st.color = b.dataset.c; paintSel(); });
@@ -15598,8 +15598,14 @@ function openReminderForm(existing, prefill, back){
     const field = document.getElementById(btn.dataset.for);
     dictToggle(field, btn, (raw)=>{
       let p = null; try{ p = voiceParse(raw, LANG_EFF); }catch(e){}
-      const text = (field.id === 'fTitle' && p && p.title) ? p.title : raw.trim();     // only the title drops the date words; a note keeps everything that was said
+      const text = dictPunct(raw).trim();                                // everything that was said stays in the text (date, time, type words too)
       const said = [];
+      const vt = voiceType(raw);
+      if(vt){ const tb = sheet.querySelector('#typeRow [data-t="' + vt + '"]'); if(tb){
+        const l0 = field.value.length; tb.click(); said.push(tb.textContent.trim());
+        // a birthday gets a fixed start in the title: the dictated words go after it (and are not dropped)
+        if(field.value.length !== l0 && DICT.pos < field.value.length){ DICT.pos = DICT.end = field.value.length; }
+      } }
       if(p && p._dateSet){
         document.getElementById('fDate').value = p.date; said.push(fdate(new Date(p.date+'T00:00:00'),{day:'numeric',month:'long'}));
       }
@@ -15706,6 +15712,23 @@ function voiceCompile(lex, lang){
 }
 
 let _voiceC = null;
+// the kind of entry named in the phrase ("день рождения", "заметка", "местный праздник", "recordatorio"…); null when none is said
+const VOICE_TYPE_WORDS = {
+  'festivo-local': ['местный праздник', 'местного праздника', 'местному празднику', 'місцеве свято', 'місцевого свята', 'local holiday', 'local festival', 'festivo local', 'fiesta local', 'festiu local', 'festa local', 'fete locale', 'jour ferie local', 'lokaler feiertag', 'ortsfeiertag', 'festa locale', 'festivita locale', 'feriado local', 'swieto lokalne', 'lokalny dzien'],
+  'cumpleanos': ['день рождения', 'дня рождения', 'днем рождения', 'днём рождения', 'день народження', 'дня народження', 'днем народження', 'birthday', 'cumpleanos', 'aniversari', 'aniversario', 'anniversaire', 'geburtstag', 'compleanno', 'urodziny', 'urodzin', 'verjaardag', 'narozeniny', 'dogum gunu'],
+  'nota': ['заметк', 'заметку', 'нотатк', 'замітк', 'note', 'nota', 'notiz', 'appunto', 'notatk', 'notitie', 'poznamk'],
+  'recordatorio': ['напоминани', 'нагадуван', 'reminder', 'recordatori', 'rappel', 'erinnerung', 'promemoria', 'lembrete', 'przypomnien', 'herinnering', 'pripominka', 'pripomienk']
+};
+function voiceType(raw){
+  const fold = x=> String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const text = fold(raw), has = w=> new RegExp('(^|[^\\p{L}])' + fold(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u').test(text);
+  const own = {'festivo-local': 't_local', 'cumpleanos': 't_bday', 'nota': 't_note', 'recordatorio': 't_rem'};
+  for(const k of ['festivo-local', 'cumpleanos', 'nota', 'recordatorio']){
+    const label = String(t(own[k]) || '').replace(/[^\p{L}\p{N} ]/gu, '').trim();
+    if(VOICE_TYPE_WORDS[k].some(has) || (label.length > 2 && has(label))) return k;
+  }
+  return null;
+}
 function voiceParse(raw, lang, now){
   lang = lang || LANG_EFF;
   const lex = (typeof VOICE_LEX!=='undefined' && (VOICE_LEX[lang] || VOICE_LEX.es)) || {};
@@ -15836,7 +15859,12 @@ function startVoice(target){
     showToast(t('toast_voice_only'));
   }
 }
-document.getElementById('voiceBtn').onclick = ()=>{ if(dictAvail()) openVoiceSheet(); else startVoice(null); };
+document.getElementById('voiceBtn').onclick = ()=>{
+  // the same form as «add by hand»: the dictated text goes to the title, the date, time, repeat and type said in it are set in the form
+  openReminderForm(null);
+  const mic = document.querySelector('#sheet .vmic[data-for="fTitle"]');
+  if(mic) setTimeout(()=> mic.click(), 250);
+};
 // the label comes from i18n with a leading microphone emoji; the picture button has its own icon
 (function voiceLabel(){
   const el = document.querySelector('#voiceBtn .vtxt'); if(!el) return;
@@ -15885,7 +15913,10 @@ function dictAvail(){
 function dictPut(raw, final){
   const f = DICT.field; if(!f) return;
   let txt = String(raw || '');
-  if(final){ txt = dictPunct(txt); if(DICT.hook){ try{ const h = DICT.hook(String(raw)); if(h != null) txt = h; }catch(e){} } }
+  if(final){
+    // the live (partial) text of this phrase is taken out first: the hook may change the field (a birthday adds a fixed start)
+    f.value = f.value.slice(0, DICT.pos) + f.value.slice(DICT.end); DICT.end = DICT.pos;
+    txt = dictPunct(txt); if(DICT.hook){ try{ const h = DICT.hook(String(raw)); if(h != null) txt = h; }catch(e){} } }
   txt = txt.replace(/^[ \t]+|[ \t]+$/g, '');
   const v = f.value, before = v.slice(0, DICT.pos), after = v.slice(DICT.end), multi = f.tagName === 'TEXTAREA';
   let out = txt;
@@ -15959,21 +15990,6 @@ function dictAddCopy(vin){
   const b = document.createElement('button'); b.type = 'button'; b.className = 'vcopy'; b.textContent = '📋'; b.title = t('dict_copy'); b.setAttribute('aria-label', t('dict_copy'));
   b.onclick = ()=>{ const tx = f.value; if(!tx.trim()) return; calcCopyText(tx, b); showToast('📋 ✓ ' + t('dict_copy'), 1500); };
   mic.after(b); vin.classList.add('vc');
-}
-// the one-click button: dictate, then make the reminder from the whole text
-function openVoiceSheet(){
-  const sheet = document.getElementById('sheet');
-  sheet.innerHTML = `<button class="close" id="vsClose">✕</button>
-    <h2 style="margin:6px 0 10px">🎤</h2><div class="field"><label for="vsText">${esc(t('dict_ph'))}</label><div class="vin"><textarea id="vsText" rows="7"></textarea><button type="button" class="vmic" id="vsMic" aria-label="🎤">${MIC}</button></div></div>
-    <div class="foot-sticky"><button class="save-btn" id="vsMake">${esc(t('dict_make'))}</button></div>`;
-  const ta = document.getElementById('vsText'), mic = document.getElementById('vsMic');
-  const go = ()=> dictToggle(ta, mic, null);
-  mic.onclick = go;
-  document.getElementById('vsClose').onclick = ()=>{ dictStop(); closeSheet(); };
-  document.getElementById('vsMake').onclick = ()=>{ dictStop(); const tx = ta.value.trim(); if(!tx){ go(); return; } closeSheet(); voiceTarget = null; window.onVoiceResult(tx, null); };
-  document.getElementById('overlay').classList.add('active'); sheet.scrollTop = 0;
-  micScan(sheet);
-  setTimeout(go, 250);
 }
 
 // ================= DICTATION IN EVERY FREE-TEXT FIELD =================

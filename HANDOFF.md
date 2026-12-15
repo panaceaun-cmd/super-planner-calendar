@@ -338,3 +338,8 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - `cxFmt` writes answers with many zeros as `m × 10ⁿ`: 9+ zeros at the end of a whole number, 6+ zeros right after the decimal mark (periodic fractions and typed tape numbers are left as they are; option `sci:false`).
 - Repeated `=`: `5 × =` → 25, each next `=` repeats the last operation with the same operand (125, 625…); `5 × 3 =` then `=` → 45; `5 + 3 =` then `=` → 11; a single number + `=` repeats nothing. Same in scientific mode (`E.rep`, simple forms `a op b` and `a op`).
 - Tests: section 37.
+
+## One-click reminder = the manual form with dictation
+- «Recordatorio en un clic» (`#voiceBtn`) opens the same form as «add by hand» (`openReminderForm(null)`) and starts dictation into the title (clicks the title's microphone after 250 ms). The old text sheet (`openVoiceSheet`) is removed.
+- The whole dictated phrase stays in the title (date, time, type words included; spoken punctuation applied). From each phrase the form takes the date, time, repeat and advance notice (`voiceParse`) and the entry type (`voiceType`: «Recordatorio / Cumpleaños / Nota / Festivo local» in the app language via the labels `t_rem/t_bday/t_note/t_local`, plus word lists `VOICE_TYPE_WORDS` for ru, uk, en, es, ca, gl, fr, de, it, pt, pl, nl, cs, sk, tr). A birthday gets the fixed start «Cumpleaños: » in the title and the dictated words go after it.
+- Tests: section 36 rewritten for this flow.
