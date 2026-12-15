@@ -15862,6 +15862,9 @@ function startVoice(target){
 document.getElementById('voiceBtn').onclick = ()=>{
   // the same form as «add by hand»: the dictated text goes to the title, the date, time, repeat and type said in it are set in the form
   openReminderForm(null);
+  // open at the kind row (Reminder / Birthday / Note / Local holiday): the text, the date and the time are all in view
+  const sh = document.getElementById('sheet'), tr = sh.querySelector('#typeRow');
+  if(tr){ const f = tr.closest('.field') || tr; sh.scrollTop = 0; sh.scrollTop = f.getBoundingClientRect().top - sh.getBoundingClientRect().top - 6; }
   const mic = document.querySelector('#sheet .vmic[data-for="fTitle"]');
   if(mic) setTimeout(()=> mic.click(), 250);
 };
