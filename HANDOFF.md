@@ -344,3 +344,6 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - The whole dictated phrase stays in the title (date, time, type words included; spoken punctuation applied). From each phrase the form takes the date, time, repeat and advance notice (`voiceParse`) and the entry type (`voiceType`: «Recordatorio / Cumpleaños / Nota / Festivo local» in the app language via the labels `t_rem/t_bday/t_note/t_local`, plus word lists `VOICE_TYPE_WORDS` for ru, uk, en, es, ca, gl, fr, de, it, pt, pl, nl, cs, sk, tr). A birthday gets the fixed start «Cumpleaños: » in the title and the dictated words go after it.
 - Tests: section 36 rewritten for this flow.
 - One-click button also scrolls the form to the kind row (Reminder / Birthday / Note / Local holiday) so text, date and time are visible at once (test in section 36).
+
+## Black captions
+- `#calSelBtn` and `#planBtn` (not active) texts: `color:#000 !important`, weight 800, no shadow/opacity in every light theme (white only in the non-aero dark theme). Test section 38.

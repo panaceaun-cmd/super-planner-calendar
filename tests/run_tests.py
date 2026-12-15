@@ -727,6 +727,10 @@ async def main():
             for k in ['5', '×', '=', '=']: await pg.evaluate("k=>calcDo(k)", k)
             check('calc eng: 5 × = = gives 125', await pg.evaluate(D37) == '125')
             check('no errors in calculator 2', not pg.errs, pg.errs); await b.close()
+            # 38. captions of the calendar selector and of the planning button are black
+            b, pg = await new_page(p, {'__lang': 'ru'})
+            check('«Ваши календари» and «Планирование» captions are pure black and bold', await pg.evaluate("['#calSelBtn','#calSelT','#planBtn'].every(q=>{const c=getComputedStyle(document.querySelector(q)); return c.color==='rgb(0, 0, 0)' && parseInt(c.fontWeight)>=800;})"))
+            await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)
