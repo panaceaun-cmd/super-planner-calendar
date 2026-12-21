@@ -381,3 +381,10 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - Caveats: 48 merged comunes added by hand, ~3281 places' region assigned by nearest neighbour, some patron days omitted for lack of an exact rule (see ctry/it/notes.txt). Patron-feast short/celebrate texts are templated per language. Translations/reviews by AI agents, no native speaker.
 - index.html is now about 60 MB; first load of the page is slower on weak phones.
 - Tests: section 46; full run "All checks passed".
+
+## Rules batch 2026-12 (part 4): weekend transfer, Schueberfouer, Malta parish feasts
+- Engine: new rules `U:MM-DD` (Sunday nearest to the date) and `SF` (Schueberfouer opening: 23 Aug if Wed/Thu/Fri, else the Friday before; matches published openings 2018-2027). New pack flag `PACK.hasComp` and hol flag `comp`: a national holiday on Sat/Sun gives an extra item `<id>-comp[-YYYY]` (next free working day, `compFrom`). `genYear` uses `packNatItems` when `PACK.hasComp`. i18n `COMP_I18N` (50 languages, written by Claude) merged right after `SND_I18N` because `baseHolidays()` is cached early.
+- XK (Law 03/L-064): comp for 10 fixed/Eid holidays; Easter Sundays excluded (Easter Monday entries already cover it). LV: comp for 4 May and 18 Nov. NOT modelled: Latvian Song Festival final day, annual Cabinet bridge-day transfers.
+- LU: `schueberfouer` (opening day only, Lëtzebuerg). MT: 44 parish feasts (festas) with verified rules (of ~116); many left out where sources conflicted or gave no rule. Maltese feast names are pattern-based, not verified; Xewkija `U:06-24` is an inference.
+- Translations by AI agents, no native speaker review of the new texts.
+- Tests: section 47; full run "All checks passed".
