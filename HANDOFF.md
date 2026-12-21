@@ -358,3 +358,12 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 ## Dictation settings everywhere
 - `dictSetHTML()/dictSetWire()`: one shared row (seconds 1–100, «until I tap again») shown in the reminder form, the planning form and the Settings page (`#dictSetHost`); all copies stay in sync; `prefs.__voiceSecs/__voiceManual` govern every dictation: `dictToggle` now stops by itself after N s of silence (monitor `DICT.mon`), unless the checkbox is on.
 - Repeated `=` now also works after an explicit `+` (`CALC.opSet`): `5 + =` → 10, 15, 20…; `5 − =` → 0; `8 ÷ =` → 1; same rule for every operator.
+
+## Countries batch 2026-12 (part 1): Liechtenstein, Kosovo, Lithuania, Latvia
+- Packs `PACK_DATA.LI/XK/LT/LV` inserted before `let PACK = null;` (flags shift=false, sunClosed=false, keepSunday=true). Data built by `ctry/` pipeline (cfg → cities → source → 49 translations + English → reviewed per language group → `build_pack.py` → `patch_pack.py`).
+- LI: 71 places (oberland/unterland), 40 entries (15 legal, 6 local patron days), de.wikipedia, name days = Austria table.
+- XK: 7 districts, 2478 places, 47 entries (Bajram via I:f/I:a, Catholic + Orthodox Easter), sq.wikipedia, no name days. NOT modelled: extra rest day when a holiday falls on a weekend.
+- LT: 10 apskritys, 18050 places, 50 entries, lt.wikipedia, name days (364 days; some diacritics missing in the source).
+- LV: 5 regions, 3801 places, 60 entries, lv.wikipedia, name days 365 days. NOT modelled: Song Festival final day, weekend day-off transfer.
+- Translations and reviews were made by AI agents, no native speaker; many Wikipedia titles are not individually verified.
+- Tests: sections 39 (LI), 40 (XK), 41 (LT), 42 (LV); full run "All checks passed".
