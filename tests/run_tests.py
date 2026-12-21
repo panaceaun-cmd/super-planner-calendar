@@ -870,6 +870,19 @@ async def main():
             check('Malta: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
             check('Malta: name-day block matches the data (no table, block hidden)', await pg.evaluate("!ndTable()"))
             check('no errors in Malta pack', not pg.errs, pg.errs); await b.close()
+            # 46. Italy pack: 20 regions, 63321 places, 230 holiday entries, 50 languages, national Wikipedia
+            b, pg = await new_page(p, {'__country': 'IT', '__region': 'lazio', '__city': "Roma", '__placeAsked': True, '__lang': 'en'})
+            check('Italy pack active, 20 regions, 63321 places', await pg.evaluate("!!PACK && PACK.code==='IT' && PACK.states.length===20 && PACK.cities.length===63321"))
+            for yy, ex in ((2026, ["2026-01-01", "2026-01-06", "2026-04-05", "2026-04-06", "2026-04-25", "2026-05-01", "2026-06-02", "2026-08-15", "2026-10-04", "2026-11-01", "2026-12-08", "2026-12-25", "2026-12-26"]), (2027, ["2027-01-01", "2027-01-06", "2027-03-28", "2027-03-29", "2027-04-25", "2027-05-01", "2027-06-02", "2027-08-15", "2027-10-04", "2027-11-01", "2027-12-08", "2027-12-25", "2027-12-26"])):
+                got = await pg.evaluate("holsYear(%d).filter(h=>!h.obs).map(h=>h.date)" % yy)
+                check('Italy %d: all %d computed national public holidays are present (rules re-computed independently)' % (yy, len(ex)), all(x in got for x in ex), sorted(set(ex) - set(got)))
+            check('Italy: names in 50 languages', await pg.evaluate("Object.entries(PACK.names).every(([k,n])=>Object.keys(n).length>=50)"))
+            check('Italy: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>d && Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('Italy: every holiday has a text and a Wikipedia title', await pg.evaluate("PACK.hols.every(h=>PACK.desc[h.d||h.id] && PACK.wiki[h.d||h.id])"))
+            check('Italy: Wikipedia link is it.wikipedia.org', 'it.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
+            check('Italy: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
+            check('Italy: name-day block matches the data (table present)', await pg.evaluate("!!ndTable() && Object.keys(ndTable().fixed).length>100"))
+            check('no errors in Italy pack', not pg.errs, pg.errs); await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)

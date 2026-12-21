@@ -375,3 +375,9 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - MT: 6 regions, 193 places, 50 entries (13 national in 2026), nativeLang en, mt.wikipedia (all links are Special:Search), no name days. NOT included: parish festas (rule «Sunday nearest the saint's day» does not exist yet).
 - Translations/reviews by AI agents, no native speaker (flagged concerns: Urdu/Punjabi/Georgian/Armenian transliterations of Maltese names, gorse terms in several languages).
 - Tests: sections 43 (LU), 44 (CY), 45 (MT); full run "All checks passed".
+
+## Countries batch 2026-12 (part 3): Italy
+- Pack `PACK_DATA.IT` (shift=false, sunClosed=false, keepSunday=true): 20 regions, 63321 places, 222 entries (46 national incl. 4 Oct San Francesco from 2026, ~125 patron-saint days, 51 local), it.wikipedia, name days 352 days (Vatican table).
+- Caveats: 48 merged comunes added by hand, ~3281 places' region assigned by nearest neighbour, some patron days omitted for lack of an exact rule (see ctry/it/notes.txt). Patron-feast short/celebrate texts are templated per language. Translations/reviews by AI agents, no native speaker.
+- index.html is now about 60 MB; first load of the page is slower on weak phones.
+- Tests: section 46; full run "All checks passed".
