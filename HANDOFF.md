@@ -367,3 +367,11 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - LV: 5 regions, 3801 places, 60 entries, lv.wikipedia, name days 365 days. NOT modelled: Song Festival final day, weekend day-off transfer.
 - Translations and reviews were made by AI agents, no native speaker; many Wikipedia titles are not individually verified.
 - Tests: sections 39 (LI), 40 (XK), 41 (LT), 42 (LV); full run "All checks passed".
+
+## Countries batch 2026-12 (part 2): Luxembourg, Cyprus, Malta
+- Packs `PACK_DATA.LU/CY/MT` (flags shift=false, sunClosed=false, keepSunday=true).
+- LU: 12 cantons, 667 places, 46 entries (11 national in 2026), lb.wikipedia (mostly Special:Search), no name days. NOT included: Schueberfouer and other fairs (need a new rule).
+- CY: 8 regions incl. north-nicosia/kyrenia/famagusta, 691 places, 73 entries (Orthodox + TRNC holidays with I:f/I:a rules), el.wikipedia, name days = Greek table. The north/south border for places is approximated by coordinates.
+- MT: 6 regions, 193 places, 50 entries (13 national in 2026), nativeLang en, mt.wikipedia (all links are Special:Search), no name days. NOT included: parish festas (rule «Sunday nearest the saint's day» does not exist yet).
+- Translations/reviews by AI agents, no native speaker (flagged concerns: Urdu/Punjabi/Georgian/Armenian transliterations of Maltese names, gorse terms in several languages).
+- Tests: sections 43 (LU), 44 (CY), 45 (MT); full run "All checks passed".
