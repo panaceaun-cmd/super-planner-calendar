@@ -388,3 +388,12 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - LU: `schueberfouer` (opening day only, Lëtzebuerg). MT: 44 parish feasts (festas) with verified rules (of ~116); many left out where sources conflicted or gave no rule. Maltese feast names are pattern-based, not verified; Xewkija `U:06-24` is an inference.
 - Translations by AI agents, no native speaker review of the new texts.
 - Tests: section 47; full run "All checks passed".
+
+## Countries batch 2026-12 (part 5): Moldova, Monaco, Netherlands, Norway
+- Packs `PACK_DATA.MD/MC/NL/NO` (shift=false, sunClosed=false, keepSunday=true); built by the `ctry/` pipeline from Who's On First + hand-written data; translations (49 languages) by AI agents, no native speaker review.
+- New rules in `ruleDate`: `M:MM-DD` (Sunday -> next Monday; Monaco: 1 Jan, 1 May, 15 Aug, 1 Nov, 19 Nov, 8 Dec, 25 Dec) and `P:MM-DD` (Sunday -> Saturday before; Netherlands Koningsdag 27 Apr).
+- MD: 37 regions (32 raions, Chisinau, Balti, Bender, UTA Gagauzia, Transnistria), 1776 places, 61 entries (Orthodox Easter based, both Christmases, Pastele Blajinilor O+8), ro.wikipedia (mostly Special:Search), no name days. NOT modelled: yearly Government working-day transfers. Several city days left out as unverified.
+- MC: one region, 16 places (quartiers, coordinates approximate, quartier list not verified), 28 entries, fr.wikipedia, no name days. Sainte-Devote fixed (no Sunday shift).
+- NL: 13 regions (12 provinces + Caribisch Nederland), 6038 places (342 municipalities of 2026 written from memory + WOF woonplaatsen), 49 entries, nl.wikipedia, no name days (no tradition). Bevrijdingsdag is an observance (day off only every 5 years). Not included: Koningsnacht, Sail, Oerol, etc.
+- NO: 17 regions (15 fylker, Svalbard, Jan Mayen), 12631 places (357 kommuner), 53 entries, no.wikipedia, no name days (complete Norwegian calendar not available). NOT included: Storting opening, election day (no rule), Bergen/Olavs festivals.
+- Tests: sections 48-51 (packs) and 52 (M/P rules).
