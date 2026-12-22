@@ -397,3 +397,11 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - NL: 13 regions (12 provinces + Caribisch Nederland), 6038 places (342 municipalities of 2026 written from memory + WOF woonplaatsen), 49 entries, nl.wikipedia, no name days (no tradition). Bevrijdingsdag is an observance (day off only every 5 years). Not included: Koningsnacht, Sail, Oerol, etc.
 - NO: 17 regions (15 fylker, Svalbard, Jan Mayen), 12631 places (357 kommuner), 53 entries, no.wikipedia, no name days (complete Norwegian calendar not available). NOT included: Storting opening, election day (no rule), Bergen/Olavs festivals.
 - Tests: sections 48-51 (packs) and 52 (M/P rules).
+
+## Countries batch 2026-12 (part 6): Poland, Portugal, Romania, San Marino
+- Packs `PACK_DATA.PL/PT/RO/SM`; AI translations (49 languages), not reviewed by native speakers.
+- PL: 16 voivodeships, 6645 places (all 2477 gminas plus localities with population/status; ~35k hamlets dropped), 96 entries (14 days off incl. 24 Dec which is a day off only since 2025 but shown for all years), name days `nd_pl.json` (366 days, built from the abalin table, not compared with a printed calendar). 
+- PT: 20 regions (18 districts + Azores + Madeira), 18 136 places (all 308 concelhos, freguesias), 167 entries; municipal holidays for 296 of 308 concelhos (grouped by rule; dates mainly from zavo.pt, cross-checked with two other sites, primary sources not checked); 12 concelhos omitted (rule not derivable from two years): Albergaria-a-Velha, Gouveia, Vieira do Minho, Lousada, Oleiros, Vila Velha de Rodao, Peniche, Carregal do Sal, Lajes das Flores, Santa Cruz da Graciosa, Moita, Alcoutim. No name days (no tradition).
+- RO: 42 regions, 15 736 places, 85 entries; Orthodox-based days off per Codul muncii art. 139; no name days (no verified table); city days only where a stable rule exists (Oradea, Timisoara, Iasi, Brasov, Merciurea-Ciuc...).
+- SM: 9 castelli, 36 places (about 17 curazie not included), 29 entries (17 public holidays per law of 1991), no local holidays (no verified rules); name days via ALIAS SM -> VA (Vatican/Italian table).
+- Tests: sections 53-56.

@@ -981,6 +981,58 @@ async def main():
             check("Netherlands: King's Day is 27 April, and the Saturday 26 April when the 27th is a Sunday (2025, 2031)", got == [['2025-04-26'], ['2026-04-27'], ['2027-04-27'], ['2031-04-26']], got)
             check('no errors in Netherlands King\'s Day rule', not pg.errs, pg.errs); await b.close()
 
+            # 53. Poland pack: 16 regions, 6645 places, 96 holiday entries, 50 languages, national Wikipedia
+            b, pg = await new_page(p, {'__country': 'PL', '__region': 'mazowieckie', '__city': "Warszawa", '__placeAsked': True, '__lang': 'en'})
+            check('Poland pack active, 16 regions, 6645 places', await pg.evaluate("!!PACK && PACK.code==='PL' && PACK.states.length===16 && PACK.cities.length===6645"))
+            for yy, ex in ((2026, ["2026-01-01", "2026-01-06", "2026-04-05", "2026-04-06", "2026-05-01", "2026-05-03", "2026-05-24", "2026-06-04", "2026-08-15", "2026-11-01", "2026-11-11", "2026-12-24", "2026-12-25", "2026-12-26"]), (2027, ["2027-01-01", "2027-01-06", "2027-03-28", "2027-03-29", "2027-05-01", "2027-05-03", "2027-05-16", "2027-05-27", "2027-08-15", "2027-11-01", "2027-11-11", "2027-12-24", "2027-12-25", "2027-12-26"])):
+                got = await pg.evaluate("holsYear(%d).filter(h=>!h.obs).map(h=>h.date)" % yy)
+                check('Poland %d: all %d computed national public holidays are present (rules re-computed independently)' % (yy, len(ex)), all(x in got for x in ex), sorted(set(ex) - set(got)))
+            check('Poland: names in 50 languages', await pg.evaluate("Object.entries(PACK.names).every(([k,n])=>Object.keys(n).length>=50)"))
+            check('Poland: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>d && Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('Poland: every holiday has a text and a Wikipedia title', await pg.evaluate("PACK.hols.every(h=>PACK.desc[h.d||h.id] && PACK.wiki[h.d||h.id])"))
+            check('Poland: Wikipedia link is pl.wikipedia.org', 'pl.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
+            check('Poland: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
+            check('Poland: name-day block matches the data (table present)', await pg.evaluate("!!ndTable() && Object.keys(ndTable().fixed).length>=366"))
+            check('no errors in Poland pack', not pg.errs, pg.errs); await b.close()
+            # 54. Portugal pack: 20 regions, 18136 places, 167 holiday entries, 50 languages, national Wikipedia
+            b, pg = await new_page(p, {'__country': 'PT', '__region': 'lisboa', '__city': "Lisboa", '__placeAsked': True, '__lang': 'en'})
+            check('Portugal pack active, 20 regions, 18136 places', await pg.evaluate("!!PACK && PACK.code==='PT' && PACK.states.length===20 && PACK.cities.length===18136"))
+            for yy, ex in ((2026, ["2026-01-01", "2026-04-03", "2026-04-05", "2026-04-25", "2026-05-01", "2026-06-04", "2026-06-10", "2026-08-15", "2026-10-05", "2026-11-01", "2026-12-01", "2026-12-08", "2026-12-25"]), (2027, ["2027-01-01", "2027-03-26", "2027-03-28", "2027-04-25", "2027-05-01", "2027-05-27", "2027-06-10", "2027-08-15", "2027-10-05", "2027-11-01", "2027-12-01", "2027-12-08", "2027-12-25"])):
+                got = await pg.evaluate("holsYear(%d).filter(h=>!h.obs).map(h=>h.date)" % yy)
+                check('Portugal %d: all %d computed national public holidays are present (rules re-computed independently)' % (yy, len(ex)), all(x in got for x in ex), sorted(set(ex) - set(got)))
+            check('Portugal: names in 50 languages', await pg.evaluate("Object.entries(PACK.names).every(([k,n])=>Object.keys(n).length>=50)"))
+            check('Portugal: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>d && Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('Portugal: every holiday has a text and a Wikipedia title', await pg.evaluate("PACK.hols.every(h=>PACK.desc[h.d||h.id] && PACK.wiki[h.d||h.id])"))
+            check('Portugal: Wikipedia link is pt.wikipedia.org', 'pt.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
+            check('Portugal: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
+            check('Portugal: name-day block matches the data (no table, block hidden)', await pg.evaluate("!ndTable()"))
+            check('no errors in Portugal pack', not pg.errs, pg.errs); await b.close()
+            # 55. Romania pack: 42 regions, 15736 places, 85 holiday entries, 50 languages, national Wikipedia
+            b, pg = await new_page(p, {'__country': 'RO', '__region': 'bucuresti', '__city': "București", '__placeAsked': True, '__lang': 'en'})
+            check('Romania pack active, 42 regions, 15736 places', await pg.evaluate("!!PACK && PACK.code==='RO' && PACK.states.length===42 && PACK.cities.length===15736"))
+            for yy, ex in ((2026, ["2026-01-01", "2026-01-02", "2026-01-06", "2026-01-07", "2026-01-24", "2026-04-10", "2026-04-12", "2026-04-13", "2026-05-01", "2026-05-31", "2026-06-01", "2026-08-15", "2026-11-30", "2026-12-01", "2026-12-25", "2026-12-26"]), (2027, ["2027-01-01", "2027-01-02", "2027-01-06", "2027-01-07", "2027-01-24", "2027-04-30", "2027-05-01", "2027-05-02", "2027-05-03", "2027-06-01", "2027-06-20", "2027-06-21", "2027-08-15", "2027-11-30", "2027-12-01", "2027-12-25", "2027-12-26"])):
+                got = await pg.evaluate("holsYear(%d).filter(h=>!h.obs).map(h=>h.date)" % yy)
+                check('Romania %d: all %d computed national public holidays are present (rules re-computed independently)' % (yy, len(ex)), all(x in got for x in ex), sorted(set(ex) - set(got)))
+            check('Romania: names in 50 languages', await pg.evaluate("Object.entries(PACK.names).every(([k,n])=>Object.keys(n).length>=50)"))
+            check('Romania: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>d && Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('Romania: every holiday has a text and a Wikipedia title', await pg.evaluate("PACK.hols.every(h=>PACK.desc[h.d||h.id] && PACK.wiki[h.d||h.id])"))
+            check('Romania: Wikipedia link is ro.wikipedia.org', 'ro.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
+            check('Romania: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
+            check('Romania: name-day block matches the data (no table, block hidden)', await pg.evaluate("!ndTable()"))
+            check('no errors in Romania pack', not pg.errs, pg.errs); await b.close()
+            # 56. San Marino pack: 9 regions, 36 places, 29 holiday entries, 50 languages, national Wikipedia
+            b, pg = await new_page(p, {'__country': 'SM', '__region': 'san-marino', '__city': "Città di San Marino", '__placeAsked': True, '__lang': 'en'})
+            check('San Marino pack active, 9 regions, 36 places', await pg.evaluate("!!PACK && PACK.code==='SM' && PACK.states.length===9 && PACK.cities.length===36"))
+            for yy, ex in ((2026, ["2026-01-01", "2026-01-06", "2026-02-05", "2026-03-25", "2026-04-01", "2026-04-06", "2026-05-01", "2026-06-04", "2026-07-28", "2026-08-15", "2026-09-03", "2026-10-01", "2026-11-01", "2026-11-02", "2026-12-08", "2026-12-25", "2026-12-26"]), (2027, ["2027-01-01", "2027-01-06", "2027-02-05", "2027-03-25", "2027-03-29", "2027-04-01", "2027-05-01", "2027-05-27", "2027-07-28", "2027-08-15", "2027-09-03", "2027-10-01", "2027-11-01", "2027-11-02", "2027-12-08", "2027-12-25", "2027-12-26"])):
+                got = await pg.evaluate("holsYear(%d).filter(h=>!h.obs).map(h=>h.date)" % yy)
+                check('San Marino %d: all %d computed national public holidays are present (rules re-computed independently)' % (yy, len(ex)), all(x in got for x in ex), sorted(set(ex) - set(got)))
+            check('San Marino: names in 50 languages', await pg.evaluate("Object.entries(PACK.names).every(([k,n])=>Object.keys(n).length>=50)"))
+            check('San Marino: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>d && Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('San Marino: every holiday has a text and a Wikipedia title', await pg.evaluate("PACK.hols.every(h=>PACK.desc[h.d||h.id] && PACK.wiki[h.d||h.id])"))
+            check('San Marino: Wikipedia link is it.wikipedia.org', 'it.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
+            check('San Marino: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
+            check('San Marino: name-day block matches the data (table present)', await pg.evaluate("!!ndTable() && Object.keys(ndTable().fixed).length>100"))
+            check('no errors in San Marino pack', not pg.errs, pg.errs); await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
             await pg.evaluate("ctrySave('ES')"); await pg.wait_for_timeout(1500)
