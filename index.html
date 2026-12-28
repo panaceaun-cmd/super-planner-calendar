@@ -13041,10 +13041,18 @@ function calcSpeechBest(raw, lang){
   return best || {expr: '', eq: false, cmd: null, heard: ''};
 }
 // -> {expr, eq, cmd}; every spoken phrase becomes text for the expression
+// a number written by a recogniser with separators: "150,000" / "1.234.567" / "1.234,56" / "3,14" -> a plain number (thousands groups are dropped, the decimal sign becomes a dot)
+function calcSpeechNum(tok){
+  const seps = tok.match(/[.,]/g), parts = tok.split(/[.,]/), c = seps[0];
+  const same = seps.every(x=> x === c), grp = parts.slice(1).every(x=> x.length === 3) && parts[0].length <= 3 && parts[0] !== '0' && !/^0\d/.test(parts[0]);
+  if(same && grp && (seps.length > 1 || c === ',' || CX.dsep === ',')) return parts.join('');
+  if(!same){ const last = tok.lastIndexOf(seps[seps.length - 1]); return tok.slice(0, last).replace(/[.,]/g, '') + '.' + tok.slice(last + 1); }
+  return seps.length === 1 ? parts[0] + '.' + parts[1] : tok;
+}
 function calcSpeech(raw, lang){
   const D = calcSpeechPrep(lang);
   let s = ' ' + String(raw || '').toLowerCase().replace(/[’ʼ`´]/g, "'").replace(/ё/g, 'е').replace(/[√]/g, ' √ ').replace(/[∛]/g, ' ∛ ').replace(/[°]/g, ' ') + ' ';
-  s = s.replace(/[‑–—−]/g, '-').replace(/(\d)[ ]*,[ ]*(\d)/g, '$1.$2').replace(/(\d)\.(?=\d)/g, '$1\u0007').replace(/[.…?;,]+/g, ' ').replace(/\u0007/g, '.').replace(/([\d)])\s*[xх*·]\s*(?=[\d(])/g, '$1 × ').replace(/\s*([+\-×÷:*\/^()!%=])\s*/g, ' $1 ').replace(/(\d)\s+(?=\d{3}(?!\d))/g, '$1');
+  s = s.replace(/[‑–—−]/g, '-').replace(/\d+(?:[.,]\d+)+/g, calcSpeechNum).replace(/(\d)[ ]*,[ ]*(\d)/g, '$1.$2').replace(/(\d)\.(?=\d)/g, '$1\u0007').replace(/[.…?;,]+/g, ' ').replace(/\u0007/g, '.').replace(/([\d)])\s*[xх*·]\s*(?=[\d(])/g, '$1 × ').replace(/\s*([+\-×÷:*\/^()!%=])\s*/g, ' $1 ').replace(/(\d)\s+(?=\d{3}(?!\d))/g, '$1');
   const T = x=> ' \uE000' + x + '\uE001 ';
   D._c.forEach(([tok, re])=>{ re.lastIndex = 0; s = s.replace(re, (m, sp)=> sp + T(tok).slice(1)); });
   const raws = s.trim().split(/\s+/).filter(Boolean);
@@ -13091,7 +13099,9 @@ function calcSpeech(raw, lang){
       }
     }
   }
-  return {expr: fin.join('').replace(/\.+/g, '.'), eq, cmd};
+  // "20 percent of 200" -> 20%×200; "divided by" -> one sign; "factorial 5" -> 5!
+  let ex = fin.join('').replace(/\.+/g, '.').replace(/%(?=[\d(√])/g, '%×').replace(/÷×/g, '÷').replace(/×÷/g, '÷').replace(/!(\d+(?:\.\d+)?)/g, '$1!');
+  return {expr: ex, eq, cmd};
 }
 // ---- the window: keys, the expression field, the microphone
 (function calcInit(){
