@@ -13291,7 +13291,7 @@ function calcSpeech(raw, lang){
   const mic = $c('cMic'); mic.innerHTML = MIC; mic.title = t('dict_listen'); mic.setAttribute('aria-label', t('dict_listen'));
   const hook = (raw, live)=>{
     const r = calcSpeechBest(raw, LANG_EFF);
-    if(!live){ try{ showToast('🎤 «' + r.heard + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')), 3500); }catch(e){} }
+    if(!live){ try{ showToast('🎤 «' + String(raw).split('\u0001').join('» / «') + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')), 7000); }catch(e){} }
     if(live){ if(r.expr) setTimeout(()=> calcLiveResult(), 0); return r.expr ? r.expr + ';' : ''; }
     if(r.cmd){ setTimeout(()=>{ const E = curE(); const n = calcNorm(ta.value, ta.selectionStart); E.expr = n.text; E.s0 = E.s1 = n.caret; calcDo(r.cmd); }, 0); return ''; }
     if(r.eq) window._calcSpeechEq = true;
