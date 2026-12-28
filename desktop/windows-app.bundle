@@ -67,6 +67,8 @@ fn main() {
     const f = (T && T.core && T.core.invoke) || (window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
     return f ? f(cmd, args || {}) : Promise.reject(new Error('no ipc'));
   };
+  // the page asks for the one-click update of the program (Setup.exe is downloaded and installed over it)
+  window.__festivosInstallUpdate = url => invoke('install_update', { url });
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -911,6 +913,49 @@ fn open_url(url: String) -> Result<(), String> {
     cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+// ---------------- one-click update: the newest Setup.exe of this project is downloaded and installed over the program, then the program starts again
+#[tauri::command]
+async fn install_update(url: String) -> Result<(), String> {
+    let ok = url.starts_with("https://github.com/panaceaun-cmd/")
+        && url.to_lowercase().ends_with(".exe")
+        && !url.chars().any(|c| c.is_control() || c.is_whitespace() || "\"'`$;&|<>^%".contains(c));
+    if !ok {
+        return Err("not an update link".into());
+    }
+    let setup = std::env::temp_dir().join("SuperPlannerCalendar-Update.exe");
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
+    let (setup_q, exe_q) = (q(&setup), q(&exe));
+    let _ = std::fs::remove_file(&setup);
+    // 1. download (waits, the page shows a message meanwhile)
+    let dl = format!(
+        "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -UseBasicParsing -Uri '{}' -OutFile '{}'",
+        url, setup_q
+    );
+    let ok_dl = tauri::async_runtime::spawn_blocking(move || {
+        let mut c = Command::new("powershell.exe");
+        c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", dl.as_str()]);
+        hide_console(&mut c);
+        c.status().map(|s| s.success()).unwrap_or(false)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let big_enough = std::fs::metadata(&setup).map(|m| m.len() > 5_000_000).unwrap_or(false);
+    if !ok_dl || !big_enough {
+        return Err("download failed".into());
+    }
+    // 2. a separate program installs it quietly (the installer itself closes the running program) and starts the new one
+    let run = format!(
+        "Start-Process -FilePath '{}' -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait; Start-Process -FilePath '{}'",
+        setup_q, exe_q
+    );
+    use std::os::windows::process::CommandExt;
+    let mut c = Command::new("powershell.exe");
+    c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", run.as_str()]);
+    c.creation_flags(CREATE_NO_WINDOW | 0x0000_0200); // no window, own process group: it goes on when this program is closed
+    c.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 // ---------------- speech recognition (whisper.cpp, installed in whisper\ next to the program) ----------------
 
 fn whisper_dir() -> PathBuf {
@@ -1107,7 +1152,8 @@ fn main() {
             open_url,
             voice_ready,
             transcribe,
-            http_get
+            http_get,
+            install_update
         ])
         // closing the window keeps the app next to the clock, so reminders still come
         .on_window_event(|window, event| {

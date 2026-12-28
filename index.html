@@ -15273,7 +15273,11 @@ for(const l in OFF_TR){ if(I18N[l]) Object.assign(I18N[l], OFF_TR[l]); }
     if(!exe){ window.onUpdateState('fail'); return; }
     const stamp = String(j.published_at || j.name || '');
     if(prefs.__winRel === stamp){ showToast('✅ ' + t('upd_latest', {v: String(j.name || '').replace(/^.*build\s*/i, '#')}), 4000); return; }
-    prefs.__winRel = stamp; savePrefs(); showToast('⬇️ ' + t('upd_new', {v: String(j.name || '').replace(/^.*build\s*/i, '#')}), 5000); window.open(exe.browser_download_url);
+    const vv = String(j.name || '').replace(/^.*build\s*/i, '#');
+    showToast('⬇️ ' + t('upd_new', {v: vv}), 60000);
+    // one click: the program downloads Setup.exe, installs it quietly and starts again; if that is not possible the file is opened in the browser
+    if(window.__festivosInstallUpdate){ window.__festivosInstallUpdate(exe.browser_download_url).then(()=>{ prefs.__winRel = stamp; savePrefs(); }, ()=>{ window.open(exe.browser_download_url); }); }
+    else { prefs.__winRel = stamp; savePrefs(); window.open(exe.browser_download_url); }
   }
   b.onclick = ()=>{
     if(droid()) checkAndroid(false);
