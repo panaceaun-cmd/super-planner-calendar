@@ -194,7 +194,10 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 #calcOv .cbar b{flex:0 0 auto; white-space:nowrap;}
 #calcOv .cbar .cact button{padding:4px 6px; font-size:1.6rem; line-height:1;}
 #calcOv .cbar .cact #cBtnClose{font-size:2.2rem; padding:0 8px;}
-#calcOv .cbar .cact{margin-inline-start:auto;}
+#calcOv .cbar .cact{margin-inline-start:auto; order:3;}
+#calcOv .cbar .cmode{margin-inline-end:100vw;}
+#calcOv .cbar .cmr{order:2; margin-inline-end:auto; flex:0 1 auto; min-width:0; font-weight:700; font-size:1rem; color:var(--c-txt); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60%;}
+#calcOv .cbar .cmr b{font-weight:800; color:#1e88e5; margin-inline-end:4px;}
 .cdisp .cexp{flex:1; min-width:0; display:flex; align-items:flex-start; gap:6px;}
 .cdisp #cMem:empty{display:none;}
 .cdisp #cExpr{flex:1 1 0; min-width:0; width:100%; box-sizing:border-box; resize:none; overflow-y:auto; max-height:30vh; border:none; outline:none; background:transparent; color:var(--c-txt); font:inherit; font-size:1.7rem; font-weight:400; line-height:1.15; padding:0; margin:0; caret-color:#1e88e5; word-break:break-all; white-space:pre-wrap; font-variant-numeric:tabular-nums; touch-action:manipulation;}
@@ -1438,7 +1441,7 @@ html .cal-head{margin:1.5px 0 2.5px !important;}
 
 
 <div class="cov" id="calcOv" hidden><div class="cw">
-  <div class="cbar"><b id="cTitle"></b><span class="cmode" id="cMode"><button type="button" data-m="s"></button><button type="button" data-m="e"></button></span><span class="cact">
+  <div class="cbar"><b id="cTitle"></b><span class="cmode" id="cMode"><button type="button" data-m="s"></button><button type="button" data-m="e"></button></span><span class="cmr" id="cMrBar"></span><span class="cact">
     <button type="button" id="cBtnCopy">📋</button><button type="button" id="cBtnMail">✉️</button><button type="button" id="cBtnClr">🗑️</button><button type="button" id="cBtnClose">✕</button></span></div>
   <div class="ctape" id="cTape"></div>
   <div class="cdisp"><span id="cMem"></span><div class="cexp"><textarea id="cExpr" data-nomic="1" rows="1" inputmode="none" virtualkeyboardpolicy="manual" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="expression"></textarea><span class="ceq"><i>=</i><b id="cDisp">0</b></span></div><button type="button" id="cMic"></button><button type="button" id="cDispCopy">📋</button></div>
@@ -12870,6 +12873,7 @@ function calcPaint(){
   calcSyncExpr(E); calcShowResult(calcResultOf(E, E.expr));
   $c('cDisp').closest('.cdisp').classList.toggle('eq', !!E.bold);
   $c('cMem').textContent = calcMemOn() ? 'M' : '';
+  { const m = calcFrac(CALC.mem) || CX.mk(0n); $c('cMrBar').innerHTML = '<b>MR</b>' + esc(cxFmt(m).text); }
   $c('cMemRow').hidden = !eng;
 }
 function calcDispText(){ const E = curE(), res = calcResultOf(E, E.expr); return res.r ? res.r.text : ''; }
@@ -12891,9 +12895,9 @@ const SPEECH = {
       [')', 'закрыть скобку|закрой скобку|закрывающая скобка|закрывающаяся скобка|скобка закрывается|скобку закрыть|скобка закрыта|закр\\S* скобк\\S*|скобк\\S* закр\\S*|правая скобка'],
       ['(', 'открыть скобку|открой скобку|открывающая скобка|открывающаяся скобка|скобка открывается|скобку открыть|скобка открыта|откр\\S* скобк\\S*|скобк\\S* откр\\S*|левая скобка'], ['PAR', 'скобка|скобки|скобку'],
       ['%', 'процентов|процента|процент|проценты'], ['!', 'факториал'], ['^3', 'в кубе|куб'], ['²', 'в квадрате|квадрат'], ['^', 'в степени|в степень|степень|возвести в степень'],
-      ['√(', 'квадратный корень из|корень квадратный из|корень из|корень'], ['sin(', 'синус|синуса'], ['cos(', 'косинус|косинуса'], ['tan(', 'тангенс|тангенса'], ['ln(', 'натуральный логарифм|лн'], ['log(', 'десятичный логарифм|логарифм'], ['abs(', 'модуль|абсолютное значение'], ['π', 'число пи|пи'],
+      ['∛(', 'кубическ\\S* кор(?:ень|ня|ню|нем)(?: из)?'], ['√(', '(?:квадратн\\S* )?кор(?:ень|ня|ню|нем)(?: квадратн\\S*)?(?: из)?'], ['sin(', 'синус|синуса'], ['cos(', 'косинус|косинуса'], ['tan(', 'тангенс|тангенса'], ['ln(', 'натуральный логарифм|лн'], ['log(', 'десятичный логарифм|логарифм'], ['abs(', 'модуль|абсолютное значение'], ['π', 'число пи|пи'],
       ['×', '(?:по|у)множ\\S*(?: на)?|икс'], ['÷', '(?:по|раз)?дел\\S*(?: на)?'], ['−', 'минус|отнять|вычесть|отними'], ['+', 'плюс|прибавить|прибавь|сложить|добавить'], ['.', 'запятая|точка|целых|целая']],
-    n: 'ноль:0:a,нуль:0:a,один:1:a,одна:1:a,одно:1:a,два:2:a,две:2:a,три:3:a,четыре:4:a,пять:5:a,шесть:6:a,семь:7:a,восемь:8:a,девять:9:a,десять:10:a,одиннадцать:11:a,двенадцать:12:a,тринадцать:13:a,четырнадцать:14:a,пятнадцать:15:a,шестнадцать:16:a,семнадцать:17:a,восемнадцать:18:a,девятнадцать:19:a,двадцать:20:a,тридцать:30:a,сорок:40:a,пятьдесят:50:a,шестьдесят:60:a,семьдесят:70:a,восемьдесят:80:a,девяносто:90:a,сто:100:a,двести:200:a,триста:300:a,четыреста:400:a,пятьсот:500:a,шестьсот:600:a,семьсот:700:a,восемьсот:800:a,девятьсот:900:a,тысяча:1000:t,тысячи:1000:t,тысяч:1000:t,миллион:1000000:m,миллиона:1000000:m,миллионов:1000000:m'},
+    n: 'ноль:0:a,нуль:0:a,один:1:a,одна:1:a,одно:1:a,два:2:a,две:2:a,три:3:a,четыре:4:a,пять:5:a,шесть:6:a,семь:7:a,восемь:8:a,девять:9:a,десять:10:a,одиннадцать:11:a,двенадцать:12:a,тринадцать:13:a,четырнадцать:14:a,пятнадцать:15:a,шестнадцать:16:a,семнадцать:17:a,восемнадцать:18:a,девятнадцать:19:a,двадцать:20:a,тридцать:30:a,сорок:40:a,пятьдесят:50:a,шестьдесят:60:a,семьдесят:70:a,восемьдесят:80:a,девяносто:90:a,сто:100:a,двести:200:a,триста:300:a,четыреста:400:a,пятьсот:500:a,шестьсот:600:a,семьсот:700:a,восемьсот:800:a,девятьсот:900:a,тысяча:1000:t,тысячи:1000:t,тысяч:1000:t,тысячу:1000:t,миллион:1000000:m,миллиона:1000000:m,миллионов:1000000:m,одну:1:a,двух:2:a,трех:3:a,четырех:4:a,пяти:5:a,шести:6:a,семи:7:a,восьми:8:a,девяти:9:a,десяти:10:a,нуля:0:a,ста:100:a,двухсот:200:a,трехсот:300:a,четырехсот:400:a,пятисот:500:a,шестисот:600:a,семисот:700:a,восьмисот:800:a,девятисот:900:a,двадцати:20:a,тридцати:30:a,сорока:40:a,пятидесяти:50:a,шестидесяти:60:a,семидесяти:70:a,восьмидесяти:80:a,девяноста:90:a,тысяч:1000:t'},
   uk: {o: [['=', 'дорівнює|буде|рівно'], ['AC', 'очистити все|очистити|скинути'], ['BS', 'видалити|стерти|назад'],
       [')', 'закрити дужку|закрий дужку|закриваюча дужка|дужка закривається|закр\\S* дужк\\S*|права дужка'], ['(', 'відкрити дужку|відкрий дужку|відкриваюча дужка|дужка відкривається|відкр\\S* дужк\\S*|ліва дужка'], ['PAR', 'дужка|дужки|дужку'],
       ['%', 'відсотків|відсотка|відсоток|проценти|процентів|процент'], ['!', 'факторіал'], ['^3', 'у кубі|куб'], ['²', 'у квадраті|квадрат'], ['^', 'у степені|в степені|степінь'],
@@ -12942,13 +12946,24 @@ const SPEECH_FILL = /^(и|та|і|and|y|e|et|und|en|і|на|в|у|из|з|от|�
 function calcSpeechPrep(lang){
   const D = SPEECH[lang] || SPEECH.en; if(D._c) return D;
   D._c = D.o.map(([tok, alts])=> [tok, new RegExp('(\\s)(?:' + alts + ')(?=\\s)', 'g')]);
-  D._n = {}; (D.n || '').split(',').forEach(x=>{ if(!x) return; const p = x.split(':'); D._n[p[0]] = [+p[1], p[2]]; });
+  D._n = Object.create(null); (D.n || '').split(',').forEach(x=>{ if(!x) return; const p = x.split(':'); D._n[p[0]] = [+p[1], p[2]]; });
   return D;
+}
+// the recogniser may give several readings of one phrase (joined by \u0001): the one that makes the most sense as a sum is taken
+function calcSpeechBest(raw, lang){
+  const alts = String(raw || '').split('\u0001').map(x=> x.trim()).filter(Boolean); let best = null, bs = -1;
+  alts.forEach((a, i)=>{
+    const r = calcSpeech(a, lang); let sc = r.expr.replace(/[^\d+−×÷^()!%π√]/g, '').length + (r.cmd || r.eq ? 3 : 0);
+    if(r.expr){ const t0 = engTry(r.expr); if(!t0.err) sc += 100; }
+    sc -= i * 0.1;
+    if(sc > bs){ bs = sc; best = r; best.heard = a; }
+  });
+  return best || {expr: '', eq: false, cmd: null, heard: ''};
 }
 // -> {expr, eq, cmd}; every spoken phrase becomes text for the expression
 function calcSpeech(raw, lang){
   const D = calcSpeechPrep(lang);
-  let s = ' ' + String(raw || '').toLowerCase().replace(/[’ʼ`´]/g, "'") + ' ';
+  let s = ' ' + String(raw || '').toLowerCase().replace(/[’ʼ`´]/g, "'").replace(/ё/g, 'е').replace(/[√]/g, ' √ ').replace(/[∛]/g, ' ∛ ').replace(/[°]/g, ' ') + ' ';
   s = s.replace(/[‑–—−]/g, '-').replace(/(\d)[ ]*,[ ]*(\d)/g, '$1.$2').replace(/(\d)\s*[xх*·]\s*(?=[\d(])/g, '$1 × ').replace(/\s*([+\-×÷:*\/^()!%=])\s*/g, ' $1 ').replace(/(\d)\s+(?=\d{3}(?!\d))/g, '$1');
   const T = x=> ' \uE000' + x + '\uE001 ';
   D._c.forEach(([tok, re])=>{ re.lastIndex = 0; s = s.replace(re, (m, sp)=> sp + T(tok).slice(1)); });
@@ -12962,12 +12977,16 @@ function calcSpeech(raw, lang){
     const nw = lex[w];
     if(nw){
       if(dec){ if(nw[0] < 10){ toks.push(String(nw[0])); continue; } dec = false; }
-      if(!run) run = {total: 0, cur: 0};
+      // a word that cannot continue the number (five six) starts a new one: the digits then follow each other (56)
+      if(run && nw[1] === 'a' && run.cur > 0){ const l = run.last; if(!((l >= 100 && l % 100 === 0 && nw[0] < 100) || (l >= 20 && l < 100 && l % 10 === 0 && nw[0] < 10))){ flush(); } }
+      if(!run) run = {total: 0, cur: 0, last: 0};
+      run.last = nw[0];
       if(nw[1] === 'a') run.cur += nw[0]; else if(nw[1] === 'h') run.cur = (run.cur || 1) * 100; else { run.total += (run.cur || 1) * nw[0]; run.cur = 0; }
       continue;
     }
     if(run && SPEECH_FILL.test(w)) continue;
     flush();
+    if(w === '√' || w === '∛'){ toks.push(w + '('); dec = false; continue; }
     if(/^\d+(?:\.\d+)?$/.test(w) || /^[+−×÷^()!%=]$/.test(w) || w === '²' || w === 'π' || w === '³'){ if(w === '='){ eq = true; continue; } toks.push(w === '³' ? '^3' : w); if(!/^\d/.test(w)) dec = false; }
     else if(w === '-'){ toks.push('−'); } else if(w === ':' || w === '/'){ toks.push('÷'); } else if(w === '*'){ toks.push('×'); }
     // any other word is dropped
@@ -13043,6 +13062,7 @@ function calcSpeech(raw, lang){
   const mr = $c('cMemRow'); mr.innerHTML = '';
   [['MC', 'MC'], ['MR', 'MR'], ['M+', 'M+'], ['M-', 'M−']].forEach(([k, lab])=>{ const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = lab; bindKey(b, k); mr.appendChild(b); });
   mr.addEventListener('mousedown', e=> e.preventDefault());
+  $c('cMrBar').onclick = ()=> calcDo('MR');
   $c('cMode').querySelectorAll('button').forEach(b=>{
     b.textContent = t(b.dataset.m === 'e' ? 'calc_m_eng' : 'calc_m_simple');
     b.onclick = ()=>{ CALC.mode = b.dataset.m; prefs.__calcMode = CALC.mode; savePrefs(); calcBuildKeys(); calcPaint(); };
@@ -13071,13 +13091,14 @@ function calcSpeech(raw, lang){
   // ---- the microphone: the dictation of the app, with every phrase turned into expression text at the caret (or over the selection)
   const mic = $c('cMic'); mic.innerHTML = MIC; mic.title = t('dict_listen'); mic.setAttribute('aria-label', t('dict_listen'));
   const hook = (raw, live)=>{
-    const r = calcSpeech(raw, LANG_EFF);
+    const r = calcSpeechBest(raw, LANG_EFF);
+    if(!live){ try{ showToast('🎤 «' + r.heard + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')), 3500); }catch(e){} }
     if(live){ if(r.expr) setTimeout(()=> calcLiveResult(), 0); return r.expr ? r.expr + ';' : ''; }
     if(r.cmd){ setTimeout(()=>{ const E = curE(); const n = calcNorm(ta.value, ta.selectionStart); E.expr = n.text; E.s0 = E.s1 = n.caret; calcDo(r.cmd); }, 0); return ''; }
     if(r.eq) window._calcSpeechEq = true;
     return r.expr ? r.expr + ';' : '';
   };
-  mic.onclick = ()=>{ dictToggle(ta, mic, hook); };
+  mic.onclick = ()=>{ dictToggle(ta, mic, hook, {calc: true}); };
   document.addEventListener('keydown', e=>{                          // the keyboard of the computer (outside the expression field)
     if($c('calcOv').hidden || !$c('calcPick').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -16220,12 +16241,12 @@ function dictToggle(field, btn, hook, opts){
   }
   if(btn) btn.classList.add('rec');
   const tag = VOICE_TAG;
-  if(window.AndroidBridge && AndroidBridge.dictStart){ AndroidBridge.dictStart(tag); }
+  if(window.AndroidBridge && AndroidBridge.dictStart){ if(opts.calc && AndroidBridge.dictStartCalc) AndroidBridge.dictStartCalc(tag); else AndroidBridge.dictStart(tag); }
   else {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     try{
-      const rec = new SR(); rec.lang = tag; rec.continuous = true; rec.interimResults = true;
-      rec.onresult = e=>{ for(let i = e.resultIndex; i < e.results.length; i++){ const r = e.results[i]; window.onDictEvent(r.isFinal ? 'final' : 'partial', r[0].transcript); } };
+      const rec = new SR(); rec.lang = tag; rec.continuous = true; rec.interimResults = true; if(opts.calc) rec.maxAlternatives = 5;
+      rec.onresult = e=>{ for(let i = e.resultIndex; i < e.results.length; i++){ const r = e.results[i]; let tx = r[0].transcript; if(opts.calc && r.isFinal){ const a = []; for(let j = 0; j < r.length; j++) a.push(r[j].transcript); tx = a.join('\u0001'); } window.onDictEvent(r.isFinal ? 'final' : 'partial', tx); } };
       rec.onerror = ev=> window.onDictEvent('error', ev.error === 'not-allowed' ? 'perm' : 'net');
       rec.onend = ()=> window.onDictEvent('end', '');
       DICT.web = rec; rec.start();

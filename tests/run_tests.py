@@ -1177,6 +1177,12 @@ async def main():
             await pg.evaluate("""()=>{ const ta=document.getElementById('cExpr'); DICT.field=ta; DICT.pos=1; DICT.end=1; DICT.on=true; DICT.btn=null; DICT.replace=false;
                 DICT.hook=(raw,live)=>{const r=calcSpeech(raw,'ru'); return r.expr? r.expr+';':'';}; dictPut('умножить на два',false); window._live=document.getElementById('cExpr').value; dictPut('умножить на два',true); DICT.on=false; DICT.field=null; DICT.hook=null; }""")
             check('calc voice: a phrase is inserted at the caret while it is spoken and kept after it: 9×2+1 = 19', await pg.evaluate("window._live.replace(/[;\\s]/g,'')")=='9×2+1' and await pg.evaluate(XP) == '9×2+1' and await pg.evaluate(RS) == '19')
+            for phrase, exp in (('квадратный корень из девяти плюс один', '√(9)+1'), ('√16 + 4', '√(16)+4'), ('кубический корень из 27', '∛(27)'), ('пять умножить на трёх', '5×3'), ('пять шесть', '56'), ('сто двадцать три минус двадцать', '123−20'), ('десять процентов от двухсот', '10%200'), ('минус пять плюс десять', '−5+10')):
+                check('calc voice ru: «%s» -> %s' % (phrase, exp), await pg.evaluate(SP, [phrase, 'ru']) == exp)
+            check('calc voice: of several readings of one phrase the one that is a sum is taken', await pg.evaluate("calcSpeechBest('пять плюс\\u0001 5 + 6 \\u0001пять шесть','ru').expr") == '5+6')
+            await pg.evaluate("calcDo('AC')"); await kk(['7']); await pg.evaluate("calcDo('M+')")
+            check('calc: the value saved in memory is written as «MR …» under the title, at the left', await pg.evaluate("(()=>{const m=document.getElementById('cMrBar'), t=document.getElementById('cTitle'); return m.textContent==='MR7' && m.getBoundingClientRect().top>=t.getBoundingClientRect().bottom-2 && m.getBoundingClientRect().left<=t.getBoundingClientRect().left+4;})()"))
+            await pg.evaluate("calcDo('MC')")
             check('calc: the microphone button is in the display line', await pg.evaluate("!!document.querySelector('.cdisp #cMic') && !document.querySelector('.cdisp .vmic')"))
             check('no errors in calculator 3', not pg.errs, pg.errs); await b.close()
             # switching the country in Settings reloads with the other data set

@@ -565,6 +565,7 @@ class MainActivity : AppCompatActivity() {
     private var dictRec: SpeechRecognizer? = null
     private var dictOn = false
     private var dictTag = "es-ES"
+    private var dictCalc = false             // the calculator: online model first, the web-search language model (better for digits and short phrases), 5 readings of every phrase
     private var dictOffline = true            // ask for the on-device model first; falls back to the online one when it is missing
     private var dictIdleSince = 0L
     private var dictPendingTag: String? = null
@@ -587,7 +588,7 @@ class MainActivity : AppCompatActivity() {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), DICT_REQ)
             return
         }
-        dictTag = tag.ifBlank { "es-ES" }; dictOffline = true; dictOn = true; dictIdleSince = System.currentTimeMillis()
+        dictTag = tag.ifBlank { "es-ES" }; dictOffline = !dictCalc; dictOn = true; dictIdleSince = System.currentTimeMillis()
         dictRec = SpeechRecognizer.createSpeechRecognizer(this).also { it.setRecognitionListener(dictListener) }
         dictEmit("start")
         dictListen()
@@ -596,12 +597,12 @@ class MainActivity : AppCompatActivity() {
     private fun dictListen() {
         if (!dictOn) return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, if (dictCalc) RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH else RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, dictTag)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, dictTag)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, dictOffline)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, if (dictCalc) 5 else 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
             // a pause shorter than 2 s does not end the phrase
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
@@ -636,7 +637,8 @@ class MainActivity : AppCompatActivity() {
             if (t.isNotBlank()) { dictIdleSince = System.currentTimeMillis(); dictEmit("partial", t) }
         }
         override fun onResults(results: Bundle?) {
-            val t = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: ""
+            val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            val t = if (dictCalc) (list?.filter { it.isNotBlank() }?.joinToString("\u0001") ?: "") else (list?.firstOrNull() ?: "")
             if (t.isNotBlank()) { dictIdleSince = System.currentTimeMillis(); dictEmit("final", t) }
             if (dictOn) dictAgain(120)
         }
@@ -651,7 +653,9 @@ class MainActivity : AppCompatActivity() {
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> { dictEmit("error", "perm"); dictEnd(true) }
                 else -> {
                     // no on-device language pack / no network answer: try once more with the other mode
-                    if (dictOffline && (error == 12 || error == 13 || error == SpeechRecognizer.ERROR_NETWORK ||
+                    if (dictCalc && !dictOffline && (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER)) {
+                        dictOffline = true; dictAgain(200)       // no network: the on-device model
+                    } else if (dictOffline && (error == 12 || error == 13 || error == SpeechRecognizer.ERROR_NETWORK ||
                                 error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || error == SpeechRecognizer.ERROR_SERVER)) {
                         dictOffline = false; dictAgain(200)
                     } else { dictEmit("error", if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) "net" else "e$error"); dictEnd(true) }
@@ -780,7 +784,10 @@ class MainActivity : AppCompatActivity() {
         fun dictAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(activity)
 
         @JavascriptInterface
-        fun dictStart(languageTag: String) { activity.runOnUiThread { activity.dictBegin(languageTag) } }
+        fun dictStart(languageTag: String) { activity.runOnUiThread { activity.dictCalc = false; activity.dictBegin(languageTag) } }
+
+        @JavascriptInterface
+        fun dictStartCalc(languageTag: String) { activity.runOnUiThread { activity.dictCalc = true; activity.dictBegin(languageTag) } }
 
         @JavascriptInterface
         fun dictStop() { activity.runOnUiThread { activity.dictEnd(true) } }
