@@ -979,6 +979,7 @@ fn to_whisper(lang: &str) -> String {
 }
 
 /// whisper language code -> app language code
+#[allow(dead_code)]
 fn to_app(lang: &str) -> String {
     match lang {
         "no" | "nn" => "nb".to_string(),
@@ -1012,6 +1013,7 @@ fn clean_transcript(out: &str) -> String {
 }
 
 /// "auto-detected language: ru (p = 0.982913)" in the program's log -> ("ru", 0.98)
+#[allow(dead_code)]
 fn detected_language(log: &str) -> Option<(String, f64)> {
     let key = "auto-detected language:";
     let start = log.find(key)? + key.len();
@@ -1070,23 +1072,11 @@ fn transcribe_blocking(wav: Vec<u8>, app_lang: String) -> Result<Value, String> 
     let file = std::env::temp_dir().join(format!("calendario-voice-{}.wav", std::process::id()));
     std::fs::write(&file, &wav).map_err(|e| format!("temp: {}", e))?;
     let started = std::time::Instant::now();
-    // the spoken language is found by itself, so any language works whatever the app language is
-    let first = run_whisper(&dir, &file, "auto");
-    let result = match first {
+    // recognition is always in the language chosen in the app menu (no auto-detection: it mixed up close languages and numbers)
+    let app_w = to_whisper(&app_lang);
+    let result = match run_whisper(&dir, &file, &app_w) {
         Err(e) => Err(e),
-        Ok((text, log)) => {
-            let det = detected_language(&log);
-            let app_w = to_whisper(&app_lang);
-            match det {
-                // unsure between close languages (Russian / Ukrainian, Spanish / Galician…): the app language is more likely
-                Some((code, p)) if code != app_w && p < 0.6 => match run_whisper(&dir, &file, &app_w) {
-                    Ok((t2, _)) if !t2.is_empty() => Ok(json!({ "text": t2, "lang": app_lang })),
-                    _ => Ok(json!({ "text": text, "lang": to_app(&code) })),
-                },
-                Some((code, _)) => Ok(json!({ "text": text, "lang": to_app(&code) })),
-                None => Ok(json!({ "text": text, "lang": app_lang })),
-            }
-        }
+        Ok((text, _log)) => Ok(json!({ "text": text, "lang": app_lang })),
     };
     let _ = std::fs::remove_file(&file);
     log_voice(&format!(

@@ -13108,16 +13108,40 @@ function calcSpeechNum(tok){
   if(!same){ const last = tok.lastIndexOf(seps[seps.length - 1]); return tok.slice(0, last).replace(/[.,]/g, '') + '.' + tok.slice(last + 1); }
   return seps.length === 1 ? parts[0] + '.' + parts[1] : tok;
 }
+// "150 тысяч" / "1,5 миллиона" / "150 thousand 245" written with digits: the scale word multiplies the digits before it (a following group of up to 3 digits is added)
+const SPEECH_SCALE = {
+  ru: ['тысяч[аиу]?|тыс', 'миллион(?:а|ов)?|млн', 'миллиард(?:а|ов)?|млрд'], uk: ['тисяч[аіу]?|тис', 'мільйон(?:а|ів)?|млн', 'мільярд(?:а|ів)?|млрд'],
+  en: ['thousand|k', 'million|mln', 'billion|bn'], es: ['mil', 'mill[oó]n|millones', 'mil millones'], ca: ['mil', 'mili[oó]|milions', 'mil milions'], gl: ['mil', 'mill[oó]n|mill[oó]ns', 'mil mill[oó]ns'],
+  eu: ['mila', 'milioi'], fr: ['mille|milliers?', 'millions?', 'milliards?'], de: ['tausend', 'millionen|million', 'milliarden|milliarde'],
+  it: ['mille|mila', 'milioni|milione', 'miliardi|miliardo'], pt: ['mil', 'milh[ãa]o|milh[õo]es', 'bilh[ãa]o|bilh[õo]es|bili[ãa]o'], nl: ['duizend', 'miljoen', 'miljard'],
+  pl: ['tysi[ąa]c|tysi[ęe]cy|tysi[ąa]ce|tys', 'milion(?:y|[óo]w)?|mln', 'miliard(?:y|[óo]w)?|mld'], cs: ['tis[ií]c(?:e|ů)?|tis', 'milion(?:y|ů)?|mil', 'miliard[ay]?'],
+  sk: ['tis[ií]c(?:e)?|tis', 'mili[oó]n(?:y|ov)?', 'miliard[ay]?'], sl: ['tiso[čc]|tisoč', 'milijon(?:a|e|ov)?', 'milijard[ae]?'],
+  hr: ['tisu[ćc]u|tisu[ćc]a|tisu[ćc]e|tis', 'milijun(?:a|e)?|milion(?:a)?', 'milijard[ae]?'], sr: ['хиљад[аеу]?|hiljad[aeu]?|тисућ[аеу]?', 'милион(?:а)?|milion(?:a)?', 'милијард[аеу]?|milijard[aeu]?'],
+  bg: ['хиляд[аи]?', 'милион(?:а)?', 'милиард(?:а)?'], ro: ['mii|mie|mia', 'milion(?:e)?|milioane', 'miliard(?:e)?'], hu: ['ezer', 'milli[oó]', 'milli[aá]rd'],
+  fi: ['tuhatta|tuhat', 'miljoonaa|miljoona', 'miljardia|miljardi'], sv: ['tusen', 'miljon(?:er)?', 'miljard(?:er)?'], da: ['tusind|tusinde', 'million(?:er)?', 'milliard(?:er)?'], nb: ['tusen', 'million(?:er)?', 'milliard(?:er)?'],
+  tr: ['bin', 'milyon', 'milyar'], el: ['χιλι[άα]δ(?:ες|α)|χιλ', 'εκατομμ[ύυ]ρι[οα]', 'δισεκατομμ[ύυ]ρι[οα]'], lt: ['t[ūu]kstan(?:čių|čiai|tis)', 'milijon(?:ai|ų)?', 'milijard(?:ai|ų)?'],
+  lv: ['t[ūu]ksto(?:ši|tis)|t[ūu]kstot', 'miljon(?:i|u)?', 'miljard(?:i|u)?'], et: ['tuhat', 'miljonit|miljon', 'miljardit|miljard'], id: ['ribu|rb', 'juta', 'miliar'], ms: ['ribu', 'juta', 'bilion'],
+  vi: ['ngh[ìi]n|ng[àa]n', 'tri[ệe]u', 't[ỉi]'], zh: ['千', '百万', '亿', '万'], ja: ['千', '百万', '億', '万'], ko: ['천', '백만', '억', '만'], th: ['พัน', 'ล้าน', 'พันล้าน', 'หมื่น']
+};
+const SPEECH_SCALE_V = [1e3, 1e6, 1e9, 1e4];
+function calcSpeechScale(s, lang){
+  const D = calcSpeechPrep(lang), A = SPEECH_SCALE[SPEECH[lang] ? lang : 'en']; if(!A) return s;
+  if(!D._s){ D._s = A.map((a, i)=> [new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:' + a + ')' + (D.ns ? '' : '(?=\\s)') + '(?:\\s+(\\d{1,3})(?=\\s))?', 'g'), SPEECH_SCALE_V[i]]); }
+  // the longest scale first ("mil millones" before "mil")
+  for(const i of [2, 1, 0, 3]){ if(!D._s[i]) continue; const [re, v] = D._s[i]; re.lastIndex = 0; s = s.replace(re, (m, n, k)=> ' ' + String(Math.round((parseFloat(n) * v + (k ? +k : 0)) * 1e6) / 1e6) + ' '); }
+  return s;
+}
 function calcSpeech(raw, lang){
   const D = calcSpeechPrep(lang);
   let s = ' ' + String(raw || '').toLowerCase().replace(/[’ʼ`´]/g, "'").replace(/ё/g, 'е').replace(/[√]/g, ' √ ').replace(/[∛]/g, ' ∛ ').replace(/[°]/g, ' ') + ' ';
   s = s.replace(/[‑–—−]/g, '-').replace(/\d+(?:[.,]\d+)+/g, calcSpeechNum).replace(/(\d)[ ]*,[ ]*(\d)/g, '$1.$2').replace(/(\d)\.(?=\d)/g, '$1\u0007').replace(/[.…?;,]+/g, ' ').replace(/\u0007/g, '.').replace(/([\d)])\s*[xх*·]\s*(?=[\d(])/g, '$1 × ').replace(/\s*([+\-×÷:*\/^()!%=])\s*/g, ' $1 ').replace(/(\d)\s+(?=\d{3}(?!\d))/g, '$1');
+  s = calcSpeechScale(s, lang);
   const T = x=> ' \uE000' + x + '\uE001 ';
   D._c.forEach(([tok, re])=>{ re.lastIndex = 0; s = s.replace(re, (m, sp)=> (sp || ' ') + T(tok).slice(1)); });
   const raws = s.trim().split(/\s+/).filter(Boolean);
   // numbers written as words
   const lex = D._n, toks = []; let run = null, dec = false, eq = false, cmd = null;
-  const flush = ()=>{ if(run){ toks.push(String(run.total + run.cur)); run = null; } };
+  const flush = ()=>{ if(run){ const v = run.total + run.cur, pv = toks[toks.length - 1]; if(pv && /^[1-9]\d*000$/.test(pv) && v > 0 && v < 1000 && toks.length && toks.lastScale === toks.length - 1) toks[toks.length - 1] = String(+pv + v); else { toks.push(String(v)); if(/^[1-9]\d*000$/.test(String(v))) toks.lastScale = toks.length - 1; } run = null; } };
   for(let w of raws){
     const m = /^\uE000(.*)\uE001$/.exec(w);
     if(m){ flush(); const tk = m[1]; if(tk === '.') dec = true; else if(tk !== 'π') dec = false; if(tk === '=') eq = true; else if(tk === 'AC' || tk === 'BS') cmd = tk; else toks.push(tk); continue; }
@@ -13134,6 +13158,9 @@ function calcSpeech(raw, lang){
     if(run && SPEECH_FILL.test(w)) continue;
     flush();
     if(w === '√' || w === '∛'){ toks.push(w + '('); dec = false; continue; }
+    // digits right after a thousands number ("сто пятьдесят тысяч 245") are added to it
+    if(/^\d{1,3}$/.test(w) && toks.length && toks.lastScale === toks.length - 1 && /000$/.test(toks[toks.length - 1]) && +w > 0){ toks[toks.length - 1] = String(+toks[toks.length - 1] + +w); toks.lastScale = -1; continue; }
+    if(/^[1-9]\d*000$/.test(w)){ toks.lastScale = toks.length; }
     if(/^\d+(?:\.\d+)?$/.test(w) || /^[+−×÷^()!%=]$/.test(w) || w === '²' || w === 'π' || w === '³'){ if(w === '='){ eq = true; continue; } toks.push(w === '³' ? '^3' : w); if(!/^\d/.test(w)) dec = false; }
     else if(w === '-'){ toks.push('−'); } else if(w === ':' || w === '/'){ toks.push('÷'); } else if(w === '*'){ toks.push('×'); }
     // any other word is dropped

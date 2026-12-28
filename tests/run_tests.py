@@ -1260,6 +1260,9 @@ async def main():
             _b2 = await pg.evaluate("cs=>cs.filter(([l,t,e])=>{const r=calcSpeechBest(t,l);return (r.expr+(r.eq?'=':''))!==e}).map(c=>c[0]+': '+c[1])", _c2)
             check('calc speech: operator words are understood in all 50 languages (%d sentences, incl. languages without spaces)' % len(_c2), not _b2, str(_b2))
             _n50 = await pg.evaluate("Object.keys(SPEECH).length")
+            _c3 = [["ru", "150 тысяч", "150000"], ["ru", "150 тысяч 245", "150245"], ["ru", "1,5 миллиона", "1500000"], ["ru", "сто пятьдесят тысяч 245", "150245"], ["ru", "сто пятьдесят тысяч двести сорок пять", "150245"], ["ru", "150 000", "150000"], ["ru", "150 245", "150245"], ["ru", "150,245", "150245"], ["ru", "150 тысяч плюс 20", "150000+20"], ["en", "150 thousand 245", "150245"], ["en", "2.5 million", "2500000"], ["es", "150 mil 245", "150245"], ["de", "150 tausend", "150000"], ["fr", "150 mille 245", "150245"], ["uk", "150 тисяч", "150000"], ["zh", "15万", "150000"], ["ja", "15万", "150000"], ["ko", "15만", "150000"]]
+            _b3 = await pg.evaluate("cs=>cs.filter(([l,t,e])=>{const r=calcSpeechBest(t,l);return (r.expr+(r.eq?'=':''))!==e}).map(c=>c[0]+': '+c[1])", _c3)
+            check('calc speech: numbers with scale words (150 thousand, 1.5 million, 15万) and groups of digits', not _b3, str(_b3))
             check('calc speech: a dictionary for each of the 50 languages', _n50 == 50, str(_n50))
             check('calc hint mode: all 40 hint texts exist in all 50 languages', not _hm, str(_hm[:5]))
             check('calc engineering: the 16 function keys are half as high as the number keys', await pg.evaluate("(()=>{CALC.mode='e';calcBuildKeys();calcPaint();const b=document.querySelectorAll('#cKeys button');return b[0].getBoundingClientRect().height < b[20].getBoundingClientRect().height*0.6;})()"))
