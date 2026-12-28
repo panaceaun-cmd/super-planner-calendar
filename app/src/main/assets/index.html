@@ -13034,12 +13034,13 @@ function calcSpeech(raw, lang){
     ['PAR', '( )', 'fn'], ['0', '0', ''], [',', dm, ''], ['=', '=', 'fn']];
   const kp = $c('cKeys'), ta = $c('cExpr');
   window.calcDo = k=>{ engKey(k); };
-  // a quick tap is never counted twice: the same key within 70 ms is ignored, and the click that follows a touch is dropped
+  // a quick tap is never counted twice: the same key within 90 ms is ignored, and every click that follows a touch is dropped
   const lastK = {};
   const bindKey = (b, k)=>{
-    const press = ()=>{ const n = Date.now(); if(lastK[k] && n - lastK[k] < 70) return; lastK[k] = n; calcDo(k); };
+    const press = ()=>{ const n = Date.now(); if(lastK[k] && n - lastK[k] < 90) return; lastK[k] = n; calcDo(k); };
+    // a key is counted ONLY by the touch itself (pointerdown); every click that follows a touch or a mouse press (detail > 0), however late or however many, is dropped; only a keyboard activation (detail 0) counts through click
     b.addEventListener('pointerdown', e=>{ if(e.pointerType === 'mouse' && e.button !== 0) return; b._pd = Date.now(); press(); });
-    b.addEventListener('click', e=>{ if(b._pd && Date.now() - b._pd < 3000 && e.detail !== 0){ b._pd = 0; return; } press(); });   // keyboard activation (detail 0) still works
+    b.addEventListener('click', e=>{ if(e.detail !== 0) return; press(); });
   };
   window.calcRelabel = ()=>{
     if(CALC.mode !== 'e') return;
