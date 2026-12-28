@@ -1051,11 +1051,9 @@ fn run_whisper(dir: &Path, wav: &Path, lang: &str) -> Result<(String, String), S
         .arg("-l")
         .arg(lang)
         .arg("-nt")
-        // beam search and a digits-style prompt: numbers come out as 130 000 / 150 253 and not as words or a wrong digit group
+        // beam search only: a digits prompt made whisper add "000" groups ("110" -> "110 000"), so there is no prompt
         .arg("-bs")
         .arg("5")
-        .arg("--prompt")
-        .arg("1 000, 130 000, 150 253, 25 + 17 = 42, 3,5 x 2")
         .arg("-t")
         .arg(threads.to_string())
         .current_dir(dir);
