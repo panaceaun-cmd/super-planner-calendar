@@ -405,3 +405,16 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - RO: 42 regions, 15 736 places, 85 entries; Orthodox-based days off per Codul muncii art. 139; no name days (no verified table); city days only where a stable rule exists (Oradea, Timisoara, Iasi, Brasov, Merciurea-Ciuc...).
 - SM: 9 castelli, 36 places (about 17 curazie not included), 29 entries (17 public holidays per law of 1991), no local holidays (no verified rules); name days via ALIAS SM -> VA (Vatican/Italian table).
 - Tests: sections 53-56.
+
+## Countries batch 2026-12 (part 7): North Macedonia, Serbia, Slovakia, Slovenia, Turkey, Finland, France
+- Packs `PACK_DATA.MK/RS/SK/SI/TR/FI/FR`; built by the `ctry/` pipeline (Who's On First + hand-written data); AI translations (49 languages), no native-speaker review. Wikipedia titles are mostly `Special:Search` fallbacks (mk/ro/fr wikipedia was unreachable from the sandbox).
+- Engine: `comp` can now be `'S'` (cfg `compSun`): day off in lieu only when the holiday falls on a Sunday (Serbia). Plain `comp` still compensates Saturday and Sunday.
+- MK: 71 regions, 2532 places, 62 entries (nativeLang bg, no Macedonian UI), no name days; many municipal days omitted (unverified).
+- RS: 25 okruzi incl. Beograd (Kosovo excluded), 9585 places, 85 entries; Sunday-only comp for 1-2 Jan, 15-16 Feb, 1-2 May, 11 Nov; no name days; only ~10 city days verified.
+- SK: 8 kraje, 4996 places (completeness of obce unverified), 68 entries, name days. KNOWN ERROR: 8 May and 15 Sep were working days in 2026 only (days off again from 2027); app has no per-year switch.
+- SI: 12 regions, 6657 places (all 212 obcine), 50 entries, no name days; municipal days of big cities left out (unverified).
+- TR: 81 provinces, 24990 places (cap 25k, ~37k villages dropped), 250 rules; 28 Oct and Eid eves as half days; 147 district liberation days from one site (not individually verified). KNOWN ERROR: Eid dates exact for 2026, but the tabular `I:f` rule gives 2027 one day late; Regaip Kandili omitted.
+- FI: 19 regions (incl. Aland, sparse), 14111 places (308 municipalities), 66 entries, name days (Finnish only).
+- FR: 104 regions (96 departements, 5 DROM, SPM, Saint-Barthelemy, Saint-Martin; no Polynesie/Nouvelle-Caledonie/Wallis), 29009 places (communes >=150 inhabitants, communes nouvelles missing), 133 rules incl. Alsace-Moselle days; name days (hand-written). Fete des meres not included (needs new rule).
+- index.html is now about 104 MB.
+- Tests: sections 57-63.
