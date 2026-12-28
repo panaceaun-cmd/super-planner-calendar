@@ -1465,6 +1465,7 @@ html .cal-head{margin:1.5px 0 2.5px !important;}
   <div class="ctape" id="cTape"><div id="cHist"></div><div class="cexp"><textarea id="cExpr" data-nomic="1" rows="1" inputmode="none" virtualkeyboardpolicy="manual" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="expression"></textarea></div></div>
   <div class="cdisp"><i class="ceqs">=</i><b id="cDisp" contenteditable="true" inputmode="none" spellcheck="false">0</b><button type="button" id="cDispCopy">📋</button><button type="button" id="cDispPaste">📥</button></div>
   <div class="cper" id="cPer" hidden></div>
+  <div id="cHeard" style="display:none;flex:0 0 auto;font-size:.72rem;line-height:1.2;padding:2px 6px;background:var(--c-head);color:var(--c-txt);opacity:.8;border-top:1px solid var(--c-bd);overflow-wrap:anywhere;user-select:text"></div>
   <div class="cmicrow"><button type="button" id="cMic"></button><button type="button" id="cPickBtn"></button></div>
   <div class="cmemrow" id="cMemRow" hidden></div>
   <div class="ckeys" id="cKeys"></div>
@@ -13294,6 +13295,7 @@ function calcSpeech(raw, lang){
   const mic = $c('cMic'); mic.innerHTML = MIC; mic.title = t('dict_listen'); mic.setAttribute('aria-label', t('dict_listen'));
   const hook = (raw, live)=>{
     const r = calcSpeechBest(raw, LANG_EFF);
+    if(!live){ try{ const hd = $c('cHeard'); hd.style.display = 'block'; hd.textContent = '🎤 «' + String(raw).split('\u0001').join('» / «') + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')); }catch(e){} }
     if(!live){ try{ showToast('🎤 «' + String(raw).split('\u0001').join('» / «') + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')), 7000); }catch(e){} }
     if(live){ if(r.expr) setTimeout(()=> calcLiveResult(), 0); return r.expr ? r.expr + ';' : ''; }
     if(r.cmd){ setTimeout(()=>{ const E = curE(); const n = calcNorm(ta.value, ta.selectionStart); E.expr = n.text; E.s0 = E.s1 = n.caret; calcDo(r.cmd); }, 0); return ''; }

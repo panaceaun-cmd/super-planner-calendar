@@ -1266,6 +1266,11 @@ async def main():
             _c4 = [["ru","150 253","150253"],["ru","130 000","130000"],["ru","150,4","1504"],["ru","150,253","150253"],["ru","три запятая пять","3.5"],["en","two point five","2.5"],["ru","150 253 плюс 4","150253+4"],["ru","1,5 миллиона","1500000"]]
             _b4 = await pg.evaluate("cs=>cs.filter(([l,t,e])=>{const r=calcSpeechBest(t,l);return (r.expr+(r.eq?'=':''))!==e}).map(c=>c[0]+': '+c[1])", _c4)
             check('calc speech: digits are one number until an action is named; a decimal sign only when the decimal word was said', not _b4, str(_b4))
+            await pg.evaluate("()=>{window.__bk2=window.AndroidBridge; window.AndroidBridge={hasNativeBridge(){return true},dictAvailable(){return true},dictStart(t){setTimeout(()=>window.onDictEvent('start',''),5)},dictStartCalc(t){setTimeout(()=>window.onDictEvent('start',''),5)},dictStop(){}}; window.__festivosPlatform='android'; calcDo('AC');}")
+            await pg.evaluate("document.getElementById('cMic').click()"); await pg.wait_for_timeout(200)
+            await pg.evaluate("()=>{for(const [t,x] of [['partial','150'],['partial','150 110 минус'],['final','150 110 минус 110']]) window.onDictEvent(t,x)}"); await pg.wait_for_timeout(200)
+            check('calc Android dictation (partial + final): 150110−110 and the heard text stays visible in the calculator', await pg.evaluate("document.getElementById('cExpr').value==='150110−110' && getComputedStyle(document.getElementById('cHeard')).display!=='none' && document.getElementById('cHeard').textContent.includes('150 110 минус 110')"))
+            await pg.evaluate("()=>{window.onDictEvent('end',''); window.AndroidBridge=window.__bk2; window.__festivosPlatform='windows'; calcDo('AC');}")
             check('calc speech: a dictionary for each of the 50 languages', _n50 == 50, str(_n50))
             check('calc hint mode: all 40 hint texts exist in all 50 languages', not _hm, str(_hm[:5]))
             check('calc engineering: the 16 function keys are half as high as the number keys', await pg.evaluate("(()=>{CALC.mode='e';calcBuildKeys();calcPaint();const b=document.querySelectorAll('#cKeys button');return b[0].getBoundingClientRect().height < b[20].getBoundingClientRect().height*0.6;})()"))
