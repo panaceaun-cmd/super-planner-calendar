@@ -657,7 +657,7 @@ async def main():
             check('calc eng: 200 + 10 % = 220', (await ev(['2','0','0','+','1','0','%','=']))[0] == '220')
             check('calc eng: the mode is remembered in prefs', await pg.evaluate("prefs.__calcMode==='e'"))
             await pg.click('#cMode button[data-m=s]')
-            check('calc: back to simple mode shows the 26 keys of the expression calculator', await pg.evaluate("document.querySelectorAll('#cKeys button').length===26 && !document.querySelector('#calcOv .cw').classList.contains('eng')"))
+            check('calc: back to simple mode shows the 25 keys of the expression calculator', await pg.evaluate("document.querySelectorAll('#cKeys button').length===25 && !document.querySelector('#calcOv .cw').classList.contains('eng')"))
             check('no errors in the calculator', not pg.errs, pg.errs); await b.close()
             b, pg = await new_page(p, {'__lang': 'en'})
             check('calc i18n: mode names in English', await pg.evaluate("t('calc_m_simple')==='Simple' && t('calc_m_eng')==='Scientific'"))
@@ -738,7 +738,7 @@ async def main():
             # 37. calculator: header icons, numbers with many zeros, repeated "="
             b, pg = await new_page(p, {'__lang': 'ru'})
             await pg.evaluate("openCalc()")
-            check('calc header: share button removed, 3 icons + close left', await pg.evaluate("[...document.querySelectorAll('#calcOv .cact button')].map(b=>b.id).join()") == 'cBtnCopy,cBtnMail,cBtnClr,cBtnClose')
+            check('calc header: envelope removed, copy + trash + close', await pg.evaluate("[...document.querySelectorAll('#calcOv .cact button')].map(b=>b.id).join()") == 'cBtnCopy,cBtnClr,cBtnClose')
             check('calc header: icons 1.5x (>=24px) and the cross 2x the old size (>=32px)', await pg.evaluate("(()=>{const f=id=>parseFloat(getComputedStyle(document.getElementById(id)).fontSize); return f('cBtnCopy')>=24 && f('cBtnClose')>=32 && f('cBtnClose')>f('cBtnCopy');})()"))
             D37 = "document.getElementById('cDisp').textContent.replace(/\\s/g,'')"
             async def run37(seq):
@@ -1136,7 +1136,7 @@ async def main():
                 await pg.evaluate("m=>{CALC.mode=m;calcBuildKeys();calcPaint();calcDo('AC')}", mode)
                 await kk([par[0], '5', '+', '6', par[1], '×', '2'])
                 check('calc %s: the whole expression (5+6)×2 is written with its answer 22 at once, no "=" needed' % nm, await pg.evaluate(XP) == '(5+6)×2' and await pg.evaluate(RS) == '22' and not await pg.evaluate(BOLD))
-                check('calc %s: the "=" sign is always written to the right of the field' % nm, await pg.evaluate("(()=>{const e=document.querySelector('.cdisp .ceq i'), x=document.getElementById('cExpr'); return e.textContent==='=' && e.getBoundingClientRect().left>=x.getBoundingClientRect().right-1;})()"))
+                check('calc %s: the "=" sign is always written to the right of the field' % nm, await pg.evaluate("(()=>{const e=document.querySelector('.cdisp .ceqs'), x=document.getElementById('cDisp'); return e.textContent==='=' && e.getBoundingClientRect().right<=x.getBoundingClientRect().left+1 && document.querySelector('.cdisp').getBoundingClientRect().width>=innerWidth-2;})()"))
                 await pg.evaluate("calcDo('=')")
                 check('calc %s: the first "=" only makes the answer bold (thin before)' % nm, await pg.evaluate(BOLD) and await pg.evaluate(RS) == '22' and await pg.evaluate("parseInt(getComputedStyle(document.getElementById('cDisp')).fontWeight)>=700"))
                 await pg.evaluate("calcDo('=')")
@@ -1189,7 +1189,27 @@ async def main():
             await pg.evaluate("calcDo('AC')"); await kk(['7']); await pg.evaluate("calcDo('M+')")
             check('calc: the value saved in memory is written as «MR …» under the title, at the left', await pg.evaluate("(()=>{const m=document.getElementById('cMrBar'), t=document.getElementById('cTitle'); return m.textContent==='MR7' && m.getBoundingClientRect().top>=t.getBoundingClientRect().bottom-2 && m.getBoundingClientRect().left<=t.getBoundingClientRect().left+4;})()"))
             await pg.evaluate("calcDo('MC')")
-            check('calc: the microphone button is in the display line', await pg.evaluate("!!document.querySelector('.cdisp #cMic') && !document.querySelector('.cdisp .vmic')"))
+            check('calc: the microphone and «pick on the calendar» are in one row, the whole expression is on the tape', await pg.evaluate("(()=>{const a=document.getElementById('cMic').getBoundingClientRect(), c=document.getElementById('cPickBtn').getBoundingClientRect(); return !document.querySelector('.cdisp #cMic') && Math.abs(a.top-c.top)<4 && document.getElementById('cTape').contains(document.getElementById('cExpr')) && !document.getElementById('cMem') && !document.querySelector('#cKeys [data-k=PICK]');})()"))
+            # history: every row is editable, recalculated at once, saved; tap on an answer copies it into the expression
+            for _m in ('e', 's'):
+                await pg.evaluate("m=>{CALC.mode=m;calcBuildKeys();const E=curE();E.hist=[];E.expr='';E.fresh=false;calcPaint();}", _m)
+                await pg.evaluate("['2','+','3','=','1','0','×','4','=','7','+','1'].forEach(k=>calcDo(k))")
+                await pg.evaluate("()=>{const i=document.querySelector('#cHist .ce[data-i=\"0\"] .hx'); i.focus(); i.setSelectionRange(0,1);}")
+                await pg.evaluate("calcDo('9')")
+                check('calc %s history: a row is edited with the keypad and recalculated at once' % _m, await pg.evaluate("document.querySelector('#cHist .ce[data-i=\"0\"] .hx').value==='9+3' && document.querySelector('#cHist .ce[data-i=\"0\"] .rs').textContent.replace(/\\s/g,'')==='=12' && document.getElementById('cExpr').value==='7+1' && curE().hist[0].r==='12'"))
+                await pg.evaluate("calcRowEnd(); calcDo('AC'); document.querySelector('#cHist .ce[data-i=\"1\"] .rs').click();")
+                check('calc %s history: a tap on an answer puts it into the expression and the calculation goes on' % _m, await pg.evaluate("document.getElementById('cExpr').value==='40' && (calcDo('+'),calcDo('1'),document.getElementById('cDisp').textContent.replace(/\\s/g,'')==='41')"))
+                await pg.evaluate("()=>{const E=curE();E.hist=[];for(let i=0;i<3000;i++)E.hist.push({e:i+'+1',r:String(i+1),f:(i+1)+'/1',ap:false});calcPaint();}")
+                check('calc %s history: 3000 rows can be scrolled' % _m, await pg.evaluate("document.querySelectorAll('#cHist .ce').length===3000 && document.getElementById('cTape').scrollHeight>document.getElementById('cTape').clientHeight*3"))
+                await pg.evaluate("()=>{const E=curE();E.hist=[];E.expr='';engSave();calcPaint();}")
+            # speech texts with sentence punctuation (what the Windows recognizer writes) and the Windows recording path
+            for _say, _exp in [('Пять плюс шесть.', '5+6'), ('(5 + 6) x 2.', '(5+6)×2'), ('Корень из шестнадцати.', '√(16)'), ('2 × 3 — 1.', '2×3−1'), ('Сто двадцать пять разделить на пять, равно', '125÷5')]:
+                check('calc speech with punctuation: %s' % _say, await pg.evaluate("([t,e])=>calcSpeechBest(t,LANG_EFF).expr===e", [_say, _exp]))
+            await pg.evaluate("()=>{window.__festivosPlatform='windows'; window.__bk=window.AndroidBridge; window.AndroidBridge={hasNativeBridge:()=>true,startVoiceInputLang:()=>{setTimeout(()=>window.onVoiceResult('Скобка открывается пять плюс шесть скобка закрывается умножить на два.','ru'),40)}}; calcDo('AC');}")
+            await pg.evaluate("document.getElementById('cMic').click()"); await pg.wait_for_timeout(400)
+            check('calc on Windows: the microphone records one phrase and writes the whole expression with its answer', await pg.evaluate("document.getElementById('cExpr').value==='(5+6)×2' && document.getElementById('cDisp').textContent.replace(/\\s/g,'')==='22'"))
+            await pg.evaluate("()=>{window.__festivosPlatform=undefined; window.AndroidBridge=window.__bk; calcDo('AC');}")
+            check('calc engineering: the 16 function keys are half as high as the number keys', await pg.evaluate("(()=>{CALC.mode='e';calcBuildKeys();calcPaint();const b=document.querySelectorAll('#cKeys button');return b[0].getBoundingClientRect().height < b[20].getBoundingClientRect().height*0.6;})()"))
             check('no errors in calculator 3', not pg.errs, pg.errs); await b.close()
             # switching the country in Settings reloads with the other data set
             b, pg = await new_page(p, {'__country': 'AT', '__region': 'wie', '__placeAsked': True})
