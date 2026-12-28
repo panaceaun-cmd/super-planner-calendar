@@ -418,3 +418,12 @@ Limitations: BA cantons are not separate regions (4 regions only); data from thi
 - FR: 104 regions (96 departements, 5 DROM, SPM, Saint-Barthelemy, Saint-Martin; no Polynesie/Nouvelle-Caledonie/Wallis), 29009 places (communes >=150 inhabitants, communes nouvelles missing), 133 rules incl. Alsace-Moselle days; name days (hand-written). Fete des meres not included (needs new rule).
 - index.html is now about 104 MB.
 - Tests: sections 57-63.
+
+## Calculators 2026-12-28: expression editor, microphone, memory row
+- Both calculators (simple / engineering) now share one engine (`engKey`, state `CSIM` / `CENG`, saved in `calcSim1` / `calcEng1`): the whole expression is written in the field `#cExpr` (textarea, `inputmode=none`, `data-nomic` so the app's automatic mic wrapper skips it) with `= answer` on the right (`#cDisp`); the answer is recalculated after every change. The old tape logic of the simple calculator (`calcKey`, rows) was removed; `CALC.rows` is only kept in storage.
+- Caret / selection: keys act at the caret (`E.s0/E.s1`, kept from the textarea events and from `selectionchange`); native typing / paste goes through `calcNorm` (x * / : - , -> × ÷ − .). A tap on the expression leaves the "fresh" state (answer thin again).
+- "=": first press = answer bold (`.cdisp.eq`), next presses repeat the last operation (`E.rep`: trailing `op number` or `op (group)`; `5×=` -> `5×5`).
+- Simple keypad is now 26 keys (adds `(` `)`); engineering keypad unchanged (36) plus a memory row `#cMemRow` (MC MR M+ M−) right under the answer. Memory (`CALC.mem`) is shared; MR inserts the value at the caret.
+- Quick taps: same key within 70 ms ignored; the click after a touch (pointerdown) is always dropped (3 s window).
+- Voice: mic button `#cMic` uses the app's dictation (`dictToggle`, Android `AndroidBridge.dictStart` or the web engine) with the hook `calcSpeech(raw, LANG_EFF)`; `dictPut` calls the hook for partial phrases too (`DICT.field.id==='cExpr'`) so the expression and answer appear while speaking. Words -> symbols for ru uk en es ca de fr it pt pl cs nl (`SPEECH`), number words only for ru uk en es; other languages rely on the recogniser writing digits. Commands: equals-word presses "=", clear / delete words run AC / BS. Not verified on a real phone (only in desktop Chromium with a simulated dictation).
+- Tests: section 64 (and the old tape tests of sections 35 / 37 were rewritten for the expression view).

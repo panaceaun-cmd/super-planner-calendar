@@ -195,6 +195,21 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 #calcOv .cbar .cact button{padding:4px 6px; font-size:1.6rem; line-height:1;}
 #calcOv .cbar .cact #cBtnClose{font-size:2.2rem; padding:0 8px;}
 #calcOv .cbar .cact{margin-inline-start:auto;}
+.cdisp .cexp{flex:1; min-width:0; display:flex; align-items:flex-start; gap:6px;}
+.cdisp #cMem:empty{display:none;}
+.cdisp #cExpr{flex:1 1 0; min-width:0; width:100%; box-sizing:border-box; resize:none; overflow-y:auto; max-height:30vh; border:none; outline:none; background:transparent; color:var(--c-txt); font:inherit; font-size:1.7rem; font-weight:400; line-height:1.15; padding:0; margin:0; caret-color:#1e88e5; word-break:break-all; white-space:pre-wrap; font-variant-numeric:tabular-nums; touch-action:manipulation;}
+.cdisp .ceq{flex:0 1 auto; max-width:50%; display:flex; align-items:flex-start; gap:4px; color:var(--c-txt); font-size:1.7rem; line-height:1.15;}
+.cdisp .ceq i{font-style:normal; font-weight:300;}
+.cdisp .ceq #cDisp{flex:0 1 auto; max-height:none; font-size:1.7rem; font-weight:300; text-align:end; overflow-y:visible;}
+.cdisp.eq .ceq #cDisp, .cdisp.eq .ceq i{font-weight:800;}
+.cdisp .ceq #cDisp.err{color:#c62828; font-size:1rem;}
+.cdisp #cMic{align-self:center; padding:2px 4px;}
+#cMic .mic-img{height:30px; width:auto; display:block; pointer-events:none;}
+.cdisp #cMic.rec{background:#c62828; border-radius:50%; animation:cblink 1s steps(1) infinite;}
+.cmemrow{display:flex; flex:0 0 auto; gap:1px; background:var(--c-bd); border-top:1px solid var(--c-bd);}
+.cmemrow[hidden]{display:none;}
+.cmemrow button{flex:1; border:none; background:var(--c-fn); color:var(--c-txt); font-size:1rem; font-weight:700; padding:7px 0; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
+.cmemrow button:active{filter:brightness(.88);}
 .cper{padding:0 14px 6px; background:var(--c-head); color:var(--c-tape); font-size:.78rem; font-weight:600; text-align:end; flex:0 0 auto; word-break:break-all; white-space:normal;}
 .cper[hidden]{display:none;}
 .cpd{text-decoration:overline; text-decoration-thickness:2px; color:#1e88e5;}
@@ -1426,8 +1441,9 @@ html .cal-head{margin:1.5px 0 2.5px !important;}
   <div class="cbar"><b id="cTitle"></b><span class="cmode" id="cMode"><button type="button" data-m="s"></button><button type="button" data-m="e"></button></span><span class="cact">
     <button type="button" id="cBtnCopy">📋</button><button type="button" id="cBtnMail">✉️</button><button type="button" id="cBtnClr">🗑️</button><button type="button" id="cBtnClose">✕</button></span></div>
   <div class="ctape" id="cTape"></div>
-  <div class="cdisp"><span id="cMem"></span><b id="cDisp">0</b><button type="button" id="cDispCopy">📋</button></div>
+  <div class="cdisp"><span id="cMem"></span><div class="cexp"><textarea id="cExpr" data-nomic="1" rows="1" inputmode="none" virtualkeyboardpolicy="manual" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="expression"></textarea><span class="ceq"><i>=</i><b id="cDisp">0</b></span></div><button type="button" id="cMic"></button><button type="button" id="cDispCopy">📋</button></div>
   <div class="cper" id="cPer" hidden></div>
+  <div class="cmemrow" id="cMemRow" hidden></div>
   <div class="ckeys" id="cKeys"></div>
 </div></div>
 <div class="cov" id="calcPick" hidden style="z-index:520"><div class="cw">
@@ -12702,18 +12718,56 @@ function engPrep(e){
   while(open-- > 0) s += ')';
   return s;
 }
-var CENG = {expr: '', hist: [], deg: false, inv: false, fresh: false, last: null};
-(function engLoad(){ try{ const s = JSON.parse(localStorage.getItem('calcEng1') || 'null'); if(s){ CENG.hist = Array.isArray(s.hist) ? s.hist.slice(-200) : []; CENG.deg = !!s.deg; CENG.expr = typeof s.expr === 'string' ? s.expr : ''; } }catch(e){} })();
-function engSave(){ try{ localStorage.setItem('calcEng1', JSON.stringify({hist: CENG.hist.slice(-200), deg: CENG.deg, expr: CENG.expr})); }catch(e){} }
+// ---- both calculators work on ONE expression that is shown whole, with its answer on the right: (5+6)×2 = 22; the caret / a selection can be put anywhere and the answer follows every change
+function calcMkState(){ return {expr: '', hist: [], deg: false, inv: false, fresh: false, last: null, rep: null, bold: false, s0: 0, s1: 0}; }
+var CENG = calcMkState(), CSIM = calcMkState();
+(function engLoad(){
+  [[CENG, 'calcEng1'], [CSIM, 'calcSim1']].forEach(([E, key])=>{
+    try{ const s = JSON.parse(localStorage.getItem(key) || 'null'); if(s){ E.hist = Array.isArray(s.hist) ? s.hist.slice(-200) : []; E.deg = !!s.deg; E.expr = typeof s.expr === 'string' ? s.expr : ''; E.s0 = E.s1 = E.expr.length; } }catch(e){}
+  });
+})();
+function curE(){ return CALC.mode === 'e' ? CENG : CSIM; }
+function engSave(){ try{ localStorage.setItem('calcEng1', JSON.stringify({hist: CENG.hist.slice(-200), deg: CENG.deg, expr: CENG.expr})); localStorage.setItem('calcSim1', JSON.stringify({hist: CSIM.hist.slice(-200), deg: false, expr: CSIM.expr})); }catch(e){} }
 function engAnsExpr(f){                                                     // the result as text that can go back into an expression, exactly
   const p = CX.dec(f, 1000); if(!p.per && !p.trunc) return (p.neg ? '(−' : '') + p.int + (p.pre ? '.' + p.pre : '') + (p.neg ? ')' : '');
   return '(' + (f.n < 0n ? '−' : '') + (f.n < 0n ? -f.n : f.n) + '÷' + f.d + ')';
 }
 function engTry(expr){ try{ return {f: engEval(engPrep(expr), CENG.deg)}; }catch(e){ return {err: true}; } }
+function calcFrac(v){ return CX.parse(v); }
+const calcFracStr = f=> f.n + '/' + f.d;
+// the expression text as it is typed / spoken / pasted -> the characters the engine knows (also gives the new caret position)
+function calcNorm(v, caret){
+  let out = '', pos = out.length, got = false;
+  for(let i = 0; i <= v.length; i++){
+    if(i === caret){ pos = out.length; got = true; }
+    if(i === v.length) break;
+    let c = v[i];
+    if(c === ',' || c === CX.dsep || c === '٫') c = '.';
+    else if(c === '*' || c === 'x' || c === 'X' || c === 'х' || c === 'Х' || c === '·' || c === '⋅') c = '×';
+    else if(c === '/' || c === ':' || c === '∕') c = '÷';
+    else if(c === '-' || c === '–' || c === '—' || c === '‑') c = '−';
+    else if(c === '[' || c === '{') c = '(';
+    else if(c === ']' || c === '}') c = ')';
+    else if(c === 'π' || c === 'Π') c = 'π';
+    else if(/[A-Z]/.test(c)) c = c.toLowerCase();
+    if(/[0-9.+−×÷^()!%π²¹⁻√∛₂a-z]/.test(c)) out += c;
+  }
+  if(!got) pos = out.length;
+  return {text: out, caret: pos};
+}
+const calcDispExpr = e=> CX.dsep && CX.dsep !== '.' ? e.replace(/\./g, CX.dsep) : e;
+const CALC_OPERAND_END = /[\d.πe)²!%¹]$/;
 function engKey(k){
-  const E = CENG; if(k !== '=') E.rep = null;
-  const endsOp = ()=> /[\d.πe)²!%¹]$/.test(E.expr);
+  const E = curE(); if(k !== '='){ E.rep = null; E.bold = false; }
+  const endsOp = ()=> CALC_OPERAND_END.test(E.expr);
   const startNew = ()=>{ if(E.fresh){ E.expr = ''; E.fresh = false; } };
+  const nosplit = k === '=' || k === 'AC' || k === 'INV' || k === 'DEG' || k === 'MC' || k === 'M+' || k === 'M-';
+  let post = '', sel = false;
+  if(!nosplit){                                                              // the key acts at the caret (or replaces the selection)
+    let a = Math.min(E.s0 == null ? E.expr.length : E.s0, E.expr.length), b = Math.min(E.s1 == null ? a : E.s1, E.expr.length); if(b < a) b = a;
+    if(E.fresh) a = b = E.expr.length;
+    sel = a !== b; post = E.expr.slice(b); E.expr = E.expr.slice(0, a);
+  }
   if(/^\d$/.test(k)){ startNew(); E.expr += k; }
   else if(k === ','){ startNew(); const m = /[\d.]*$/.exec(E.expr)[0]; if(m.indexOf('.') < 0) E.expr += (m === '' ? '0.' : '.'); }
   else if(k === '+' || k === '-' || k === '×' || k === '÷' || k === '^'){
@@ -12721,7 +12775,7 @@ function engKey(k){
     if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); }
     E.fresh = false;
     if(E.expr === ''){ if(op === '−') E.expr = '−'; }
-    else if(/[+−×÷^]$/.test(E.expr)){ E.expr = E.expr.slice(0, -1) + op; }
+    else if(/[+−×÷^]$/.test(E.expr)) E.expr = E.expr.slice(0, -1) + op;
     else E.expr += op;
   }
   else if(k === 'PAR'){
@@ -12737,9 +12791,9 @@ function engKey(k){
   else if(k === 'PI'){ startNew(); E.expr += 'π'; }
   else if(k === 'E'){ startNew(); E.expr += 'e'; }
   else if(k === 'EXP'){ startNew(); E.expr += 'e^('; }
-  else if(k === 'SQ'){ if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); E.fresh = false; } if(/[\d.πe)²!%¹]$/.test(E.expr)) E.expr += '²'; }
-  else if(k === 'INVX'){ if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); E.fresh = false; } if(/[\d.πe)²!%¹]$/.test(E.expr)) E.expr += '⁻¹'; }
-  else if(k === '%'){ if(/[\d.πe)²!%¹]$/.test(E.expr)) E.expr += '%'; }
+  else if(k === 'SQ'){ if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); E.fresh = false; } if(endsOp()) E.expr += '²'; }
+  else if(k === 'INVX'){ if(E.fresh && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f); E.fresh = false; } if(endsOp()) E.expr += '⁻¹'; }
+  else if(k === '%'){ if(endsOp()) E.expr += '%'; }
   else if(k === 'NEG'){
     startNew(); const m = /(\(−)?([\d.]+)$/.exec(E.expr);
     if(m && m[1]) E.expr = E.expr.slice(0, -m[0].length) + m[2]; else if(m) E.expr = E.expr.slice(0, -m[2].length) + '(−' + m[2]; else if(E.expr === '' || /[+−×÷^(]$/.test(E.expr)) E.expr += '(−';
@@ -12749,13 +12803,20 @@ function engKey(k){
   else if(k === '!'){ if(endsOp()) E.expr += '!'; }
   else if(k === 'INV'){ E.inv = !E.inv; }
   else if(k === 'DEG'){ E.deg = !E.deg; }
-  else if(k === 'AC'){ E.expr = ''; E.fresh = false; E.last = null; E.rep = null; }
-  else if(k === 'BS'){ if(E.fresh){ E.expr = ''; E.fresh = false; E.last = null; } else E.expr = E.expr.replace(/(sin⁻¹\(|cos⁻¹\(|tan⁻¹\(|sin\(|cos\(|tan\(|ln\(|log₂\(|log\(|abs\(|√\(|∛\(|⁻¹|[\s\S])$/, ''); }
+  else if(k === 'AC'){ E.expr = ''; E.fresh = false; E.last = null; E.rep = null; E.bold = false; E.s0 = E.s1 = 0; }
+  else if(k === 'BS'){ if(sel){ /* the selection is already cut out */ } else if(E.fresh){ E.expr = ''; E.fresh = false; E.last = null; } else E.expr = E.expr.replace(/(sin⁻¹\(|cos⁻¹\(|tan⁻¹\(|sin\(|cos\(|tan\(|ln\(|log₂\(|log\(|abs\(|√\(|∛\(|⁻¹|[\s\S])$/, ''); }
+  else if(k === 'MC') CALC.mem = '0';
+  else if(k === 'M+' || k === 'M-'){
+    let cur = null;
+    if(E.fresh && E.last && !E.last.err) cur = E.last.f; else if(E.expr !== ''){ const t0 = engTry(E.expr); if(!t0.err) cur = t0.f; }
+    if(cur){ try{ const m = calcFrac(CALC.mem) || CX.mk(0n); CALC.mem = calcFracStr(k === 'M+' ? CX.add(m, cur) : CX.sub(m, cur)); }catch(e){} }
+  }
+  else if(k === 'MR'){ startNew(); const m = calcFrac(CALC.mem) || CX.mk(0n); if(endsOp()) E.expr += '×'; E.expr += engAnsExpr(m); }
   else if(k === '='){
-    if(E.fresh && E.rep && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f) + E.rep.op + E.rep.v; E.fresh = false; }          // repeated "="
+    if(E.fresh && E.rep && E.last && !E.last.err){ E.expr = engAnsExpr(E.last.f) + E.rep.op + E.rep.v; E.fresh = false; }          // repeated "=": the last action once more
     else if(E.expr !== '' && !E.fresh){
-      const m1 = /^([\d.]+)([+−×÷^])([\d.]+)$/.exec(E.expr), m2 = /[+−×÷^]$/.test(E.expr) ? engTry(E.expr.slice(0, -1)) : null;
-      if(m1) E.rep = {op: m1[2], v: m1[3]};
+      const tl = /([+−×÷^])(\d+(?:\.\d*)?|\.\d+|\([^()]*\))$/.exec(E.expr), m2 = /[+−×÷^]$/.test(E.expr) ? engTry(E.expr.slice(0, -1)) : null;
+      if(tl) E.rep = {op: tl[1], v: tl[2]};
       else if(m2 && !m2.err){ const op = E.expr.slice(-1), v = engAnsExpr(m2.f); E.expr = E.expr.slice(0, -1) + op + v; E.rep = {op, v}; }          // 5 × =  →  5 × 5
       else E.rep = null;
     }
@@ -12764,98 +12825,57 @@ function engKey(k){
       E.last = r;
       if(!r.err){ const shown = engPrep(E.expr); E.hist.push({e: shown, r: cxFmt(r.f).text, f: r.f.n + '/' + r.f.d, ap: r.f.ap}); if(E.hist.length > 200) E.hist.shift(); E.fresh = true; }
     }
+    E.bold = E.fresh; E.s0 = E.s1 = E.expr.length;                           // the first "=" makes the answer bold, the next ones repeat the last action
   }
-  engSave(); if(typeof calcRelabel === 'function') calcRelabel(); calcPaint();
+  if(!nosplit){ const cut = E.expr.length; E.expr += post; E.s0 = E.s1 = cut; }
+  engSave(); calcSaveTape(); if(typeof calcRelabel === 'function') calcRelabel(); calcPaint();
 }
-// ---- the tape: rows {k:'n',op,v} number (decimal text, exact), {k:'s',v} sum ("n/d"), {k:'x'} start of a new calculation
-function calcFrac(v){ return CX.parse(v); }
-function calcTotalFrac(){
-  let s = 0; for(let i = CALC.rows.length - 1; i >= 0; i--) if(CALC.rows[i].k === 'x'){ s = i + 1; break; }
-  let T = CX.mk(0n), st = false;
-  for(let i = s; i < CALC.rows.length; i++){
-    const r = CALC.rows[i]; if(r.k !== 'n') continue;
-    const v = calcFrac(r.v); if(!v) continue;
-    if(!st){ T = r.op === '-' ? CX.neg(v) : v; st = true; continue; }
-    if(r.op === '+') T = CX.add(T, v); else if(r.op === '-') T = CX.sub(T, v); else if(r.op === '×') T = CX.mul(T, v); else if(r.op === '÷'){ const q = CX.div(T, v); if(q) T = q; }
-  }
-  return T;
-}
-const calcTotal = ()=> CX.toNum(calcTotalFrac());
-function calcCommit(){ const f = calcFrac(CALC.cur); const cur = CALC.cur; CALC.cur = ''; if(f) CALC.rows.push({k: 'n', op: CALC.pend, v: cur}); }
-function calcCurFrac(){ const f = CALC.cur !== '' ? calcFrac(CALC.cur) : calcTotalFrac(); return f || CX.mk(0n); }
-const calcCurVal = ()=> CX.toNum(calcCurFrac());
-const calcFracStr = f=> f.n + '/' + f.d;
-function calcKey(k){
-  try{
-    if(k !== '=') CALC.rep = null;
-    if(k !== '+' && k !== '-' && k !== '×' && k !== '÷' && k !== '=') CALC.opSet = false;
-    if(/^\d$/.test(k)){ if(CALC.cur.indexOf('/') >= 0) CALC.cur = ''; if(CALC.cur.replace(/[-.]/g, '').length < 20000) CALC.cur = (CALC.cur === '0' ? '' : CALC.cur) + k; }
-    else if(k === ','){ if(CALC.cur.indexOf('/') >= 0) CALC.cur = ''; if(CALC.cur.indexOf('.') < 0) CALC.cur = (CALC.cur || '0') + '.'; }
-    else if(k === '+' || k === '-' || k === '×' || k === '÷'){ if(CALC.cur !== '') calcCommit(); CALC.pend = k; CALC.opSet = true; }
-    else if(k === '='){
-      let st = 0; for(let i = CALC.rows.length - 1; i >= 0; i--) if(CALC.rows[i].k === 'x'){ st = i + 1; break; }
-      const hasPrev = CALC.rows.slice(st).some(r=> r.k === 'n'), lastRow = CALC.rows[CALC.rows.length - 1];
-      if(CALC.cur !== ''){ const op = CALC.pend, v = CALC.cur; calcCommit(); if(hasPrev) CALC.rep = {op, v}; }
-      else if(hasPrev && (CALC.pend !== '+' || CALC.opSet) && lastRow && lastRow.k === 'n'){                // 5 × =  →  5 × 5
-        const v = calcFracStr(calcTotalFrac()); CALC.rows.push({k: 'n', op: CALC.pend, v}); CALC.rep = {op: CALC.pend, v};
-      }
-      else if(lastRow && lastRow.k === 's' && CALC.rep){ CALC.rows.push({k: 'n', op: CALC.rep.op, v: CALC.rep.v}); }       // every further "=" repeats it
-      const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') CALC.rows.push({k: 's', v: calcFracStr(calcTotalFrac())}); CALC.pend = '+'; CALC.opSet = false;
-    }
-    else if(k === '%'){ const v = calcFrac(CALC.cur); if(v){ const has = CALC.rows.some(r=> r.k === 'n'); const r = CX.div(has ? CX.mul(calcTotalFrac(), v) : v, CX.mk(100n)); const p = CX.dec(r, 400); CALC.cur = (!p.per && !p.trunc) ? (p.neg ? '-' : '') + p.int + (p.pre ? '.' + p.pre : '') : calcFracStr(r); } }
-    else if(k === 'AC'){ CALC.cur = ''; CALC.pend = '+'; const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k !== 'x') CALC.rows.push({k: 'x'}); }
-    else if(k === 'BS'){ if(CALC.cur !== ''){ CALC.cur = CALC.cur.indexOf('/') >= 0 ? '' : CALC.cur.slice(0, -1); } else if(CALC.rows.length){ const r = CALC.rows.pop(); if(r.k === 'n') CALC.pend = r.op; } }
-    else if(k === 'MC') CALC.mem = '0';
-    else if(k === 'M+') CALC.mem = calcFracStr(CX.add(calcFrac(CALC.mem) || CX.mk(0n), calcCurFrac()));
-    else if(k === 'M-') CALC.mem = calcFracStr(CX.sub(calcFrac(CALC.mem) || CX.mk(0n), calcCurFrac()));
-    else if(k === 'MR'){ const m = calcFrac(CALC.mem) || CX.mk(0n), p = CX.dec(m, 400); CALC.cur = (!p.per && !p.trunc) ? (p.neg ? '-' : '') + p.int + (p.pre ? '.' + p.pre : '') : calcFracStr(m); }
-  }catch(e){ /* a number too long for the engine: the key is ignored */ }
-  calcSaveTape(); calcPaint();
-}
-function calcTyped(cur){                                           // the number being typed, with groups of three digits and the local decimal mark; "n/d" shows as a decimal with its period
-  if(cur.indexOf('/') >= 0){ const f = calcFrac(cur); return f ? cxFmt(f).html : ''; }
-  const neg = cur[0] === '-', s = neg ? cur.slice(1) : cur, p = s.split('.');
-  return esc((neg ? '-' : '') + CX.group(p[0] || '0') + (p.length > 1 ? CX.dsep + p[1] : ''));
+// a number coming from outside (the sum of the chosen dates) goes to the end of the expression
+function calcPutNumber(n){
+  const E = curE(); if(E.fresh){ E.expr = ''; E.fresh = false; }
+  let txt = String(n).replace('-', '−'); if(txt[0] === '−') txt = '(' + txt + ')';
+  if(CALC_OPERAND_END.test(E.expr)) E.expr += '+';
+  E.expr += txt; E.s0 = E.s1 = E.expr.length; E.bold = false; engSave(); calcPaint();
 }
 function calcMemOn(){ const m = calcFrac(CALC.mem); return !!(m && m.n !== 0n); }
 function calcFitDisp(el, len){ el.style.fontSize = len > 120 ? '.9rem' : len > 60 ? '1.1rem' : len > 30 ? '1.35rem' : len > 14 ? '1.6rem' : ''; }
-function calcPaint(){
-  const tp = $c('cTape'), eng = CALC.mode === 'e'; let html = '', note = '', disp = '';
-  if(eng){
-    CENG.hist.forEach(h=>{ html += '<div class="ce"><div class="ex">' + esc(h.e) + '</div><div class="rs">= ' + esc(h.r).replace(/\(([0-9]+)\)/, '<span class="cpd">($1)</span>') + '</div></div>'; });
-    let r = null;
-    if(CENG.fresh && CENG.last && !CENG.last.err){ r = cxFmt(CENG.last.f); disp = r.html; }
-    else {
-      disp = CENG.expr === '' ? '0' : esc(CENG.expr);
-      if(CENG.expr !== ''){ const t0 = engTry(CENG.expr); if(!t0.err){ const lit = /^[\d.]+$/.test(CENG.expr); if(!lit){ r = cxFmt(t0.f); disp += '<span class="cprev">= ' + r.html + '</span>'; } } else if(CENG.last && CENG.last.err) disp += '<span class="cprev err">' + esc(t('calc_err')) + '</span>'; }
-    }
-    note = cxNote(r);
-  } else {
-    CALC.rows.forEach(r=>{
-      const f = calcFrac(r.v);
-      if(r.k === 'x') html += '<hr>';
-      else if(r.k === 'n') html += '<div class="cr' + (r.op === '-' ? ' neg' : '') + '"><i>' + r.op + '</i><span>' + (f ? cxFmt(f, {min: 2, sci: false}).html : '') + '</span></div>';
-      else html += '<div class="cr sum"><i>=</i><span>' + (f ? cxFmt(f, {min: 2}).html : '') + '</span></div>';
-    });
-    html += '<div class="cr cur' + (CALC.pend === '-' ? ' neg' : '') + '"><i>' + CALC.pend + '</i><span>' + (CALC.cur !== '' ? calcTyped(CALC.cur) : '') + '</span></div>';
-    let r = null;
-    if(CALC.cur !== '' && CALC.cur.indexOf('/') < 0) disp = calcTyped(CALC.cur); else { r = cxFmt(CALC.cur !== '' ? calcCurFrac() : calcTotalFrac(), {min: 2}); disp = r.html; }
-    note = cxNote(r);
-  }
-  tp.innerHTML = html; tp.scrollTop = tp.scrollHeight;
-  const dEl = $c('cDisp'); dEl.innerHTML = disp; calcFitDisp(dEl, dEl.textContent.length);
+// answer of an expression as html (the display), or a message
+function calcResultOf(E, expr){
+  if(E && E.fresh && E.last && !E.last.err) return {r: cxFmt(E.last.f)};
+  if(expr === '') return {r: null};
+  const t0 = engTry(expr);
+  if(!t0.err) return {r: cxFmt(t0.f)};
+  return /(\(|[a-z]\(|^−)$/.test(expr) ? {wait: true} : {err: true};
+}
+function calcShowResult(res){
+  const dEl = $c('cDisp'); let note = '';
+  if(res.r){ dEl.innerHTML = res.r.html; note = cxNote(res.r); }
+  else if(res.err) dEl.textContent = t('calc_err'); else if(res.wait) dEl.textContent = '…'; else dEl.textContent = '0';
+  dEl.classList.toggle('err', !!res.err); calcFitDisp(dEl, dEl.textContent.length);
   const pn = $c('cPer'); pn.textContent = note; pn.hidden = !note;
-  $c('cMem').textContent = !eng && calcMemOn() ? 'M' : '';
 }
-function calcDispText(){
-  if(CALC.mode === 'e'){ if(CENG.fresh && CENG.last && !CENG.last.err) return cxFmt(CENG.last.f).text; const t0 = CENG.expr !== '' ? engTry(CENG.expr) : null; return t0 && !t0.err ? cxFmt(t0.f).text : CENG.expr; }
-  if(CALC.cur !== '' && CALC.cur.indexOf('/') < 0) return $c('cDisp').textContent;
-  return cxFmt(CALC.cur !== '' ? calcCurFrac() : calcTotalFrac(), {min: 2}).text;
+function calcSyncExpr(E){
+  const ta = $c('cExpr'), v = calcDispExpr(E.expr);
+  if(ta.value !== v) ta.value = v;
+  const a = Math.max(0, Math.min(E.s0 || 0, v.length)), b = Math.max(a, Math.min(E.s1 == null ? a : E.s1, v.length));
+  try{ ta.setSelectionRange(a, b); }catch(e){}
+  ta._dc = [a, b];
+  ta.style.fontSize = v.length > 120 ? '1rem' : v.length > 60 ? '1.2rem' : v.length > 30 ? '1.4rem' : '';
+  ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, Math.round(window.innerHeight * .3)) + 'px';
 }
+function calcPaint(){
+  const E = curE(), eng = CALC.mode === 'e'; let html = '';
+  E.hist.forEach(h=>{ html += '<div class="ce"><div class="ex">' + esc(calcDispExpr(h.e)) + '</div><div class="rs">= ' + esc(h.r).replace(/\(([0-9]+)\)/, '<span class="cpd">($1)</span>') + '</div></div>'; });
+  const tp = $c('cTape'); tp.innerHTML = html; tp.scrollTop = tp.scrollHeight;
+  calcSyncExpr(E); calcShowResult(calcResultOf(E, E.expr));
+  $c('cDisp').closest('.cdisp').classList.toggle('eq', !!E.bold);
+  $c('cMem').textContent = calcMemOn() ? 'M' : '';
+  $c('cMemRow').hidden = !eng;
+}
+function calcDispText(){ const E = curE(), res = calcResultOf(E, E.expr); return res.r ? res.r.text : ''; }
 function calcText(){
-  if(CALC.mode === 'e'){ const out = CENG.hist.map(h=> h.e + ' = ' + h.r); if(CENG.expr !== '' && !CENG.fresh) out.push(CENG.expr); return out.join('\n').trim(); }
-  const out = []; CALC.rows.forEach(r=>{ const f = calcFrac(r.v), x = f ? cxFmt(f, {min: 2, sci: r.k !== 'n'}).text : ''; if(r.k === 'x') out.push(''); else if(r.k === 'n') out.push(r.op + ' ' + x); else out.push('= ' + x); });
-  if(CALC.cur !== '') out.push(CALC.pend + ' ' + $c('cTape').querySelector('.cr.cur span').textContent); else { const last = CALC.rows[CALC.rows.length - 1]; if(last && last.k === 'n') out.push('= ' + cxFmt(calcTotalFrac(), {min: 2}).text); }
+  const E = curE(), out = E.hist.map(h=> calcDispExpr(h.e) + ' = ' + h.r);
+  if(E.expr !== '' && !E.fresh){ const res = calcResultOf(E, E.expr); out.push(calcDispExpr(E.expr) + (res.r ? ' = ' + res.r.text : '')); }
   return out.join('\n').trim();
 }
 function calcCopyText(txt, btn){
@@ -12864,14 +12884,126 @@ function calcCopyText(txt, btn){
   calcCopyOld(txt); done();
 }
 function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); }catch(e){} a.remove(); }
+// ---- spoken expressions: words of the language of the app -> the expression ("пять плюс шесть в скобках умножить на два" -> (5+6)×2). Digits and symbols that the recogniser already wrote are kept.
+// operators: [token, 'phrase|phrase'] (longer phrases first); numbers: 'word:value:kind' with kind a = adds, h = ×100, t = thousand, m = million
+const SPEECH = {
+  ru: {o: [['=', 'равно|равняется|получится|будет'], ['AC', 'очистить все|очистить|сбросить все|сбросить|сброс'], ['BS', 'удалить|стереть|убрать|назад'],
+      [')', 'закрыть скобку|закрой скобку|закрывающая скобка|закрывающаяся скобка|скобка закрывается|скобку закрыть|скобка закрыта|закр\\S* скобк\\S*|скобк\\S* закр\\S*|правая скобка'],
+      ['(', 'открыть скобку|открой скобку|открывающая скобка|открывающаяся скобка|скобка открывается|скобку открыть|скобка открыта|откр\\S* скобк\\S*|скобк\\S* откр\\S*|левая скобка'], ['PAR', 'скобка|скобки|скобку'],
+      ['%', 'процентов|процента|процент|проценты'], ['!', 'факториал'], ['^3', 'в кубе|куб'], ['²', 'в квадрате|квадрат'], ['^', 'в степени|в степень|степень|возвести в степень'],
+      ['√(', 'квадратный корень из|корень квадратный из|корень из|корень'], ['sin(', 'синус|синуса'], ['cos(', 'косинус|косинуса'], ['tan(', 'тангенс|тангенса'], ['ln(', 'натуральный логарифм|лн'], ['log(', 'десятичный логарифм|логарифм'], ['abs(', 'модуль|абсолютное значение'], ['π', 'число пи|пи'],
+      ['×', '(?:по|у)множ\\S*(?: на)?|икс'], ['÷', '(?:по|раз)?дел\\S*(?: на)?'], ['−', 'минус|отнять|вычесть|отними'], ['+', 'плюс|прибавить|прибавь|сложить|добавить'], ['.', 'запятая|точка|целых|целая']],
+    n: 'ноль:0:a,нуль:0:a,один:1:a,одна:1:a,одно:1:a,два:2:a,две:2:a,три:3:a,четыре:4:a,пять:5:a,шесть:6:a,семь:7:a,восемь:8:a,девять:9:a,десять:10:a,одиннадцать:11:a,двенадцать:12:a,тринадцать:13:a,четырнадцать:14:a,пятнадцать:15:a,шестнадцать:16:a,семнадцать:17:a,восемнадцать:18:a,девятнадцать:19:a,двадцать:20:a,тридцать:30:a,сорок:40:a,пятьдесят:50:a,шестьдесят:60:a,семьдесят:70:a,восемьдесят:80:a,девяносто:90:a,сто:100:a,двести:200:a,триста:300:a,четыреста:400:a,пятьсот:500:a,шестьсот:600:a,семьсот:700:a,восемьсот:800:a,девятьсот:900:a,тысяча:1000:t,тысячи:1000:t,тысяч:1000:t,миллион:1000000:m,миллиона:1000000:m,миллионов:1000000:m'},
+  uk: {o: [['=', 'дорівнює|буде|рівно'], ['AC', 'очистити все|очистити|скинути'], ['BS', 'видалити|стерти|назад'],
+      [')', 'закрити дужку|закрий дужку|закриваюча дужка|дужка закривається|закр\\S* дужк\\S*|права дужка'], ['(', 'відкрити дужку|відкрий дужку|відкриваюча дужка|дужка відкривається|відкр\\S* дужк\\S*|ліва дужка'], ['PAR', 'дужка|дужки|дужку'],
+      ['%', 'відсотків|відсотка|відсоток|проценти|процентів|процент'], ['!', 'факторіал'], ['^3', 'у кубі|куб'], ['²', 'у квадраті|квадрат'], ['^', 'у степені|в степені|степінь'],
+      ['√(', 'квадратний корінь з|корінь квадратний з|корінь з|корінь'], ['sin(', 'синус'], ['cos(', 'косинус'], ['tan(', 'тангенс'], ['ln(', 'натуральний логарифм'], ['log(', 'десятковий логарифм|логарифм'], ['abs(', 'модуль'], ['π', 'число пі|пі'],
+      ['×', '(?:по|у)множ\\S*(?: на)?|ікс'], ['÷', '(?:по|роз)?діл\\S*(?: на)?'], ['−', 'мінус|відняти|відніми'], ['+', 'плюс|додати|додай|скласти'], ['.', 'кома|крапка|цілих|ціла']],
+    n: "нуль:0:a,один:1:a,одна:1:a,одне:1:a,два:2:a,дві:2:a,три:3:a,чотири:4:a,п'ять:5:a,шість:6:a,сім:7:a,вісім:8:a,дев'ять:9:a,десять:10:a,одинадцять:11:a,дванадцять:12:a,тринадцять:13:a,чотирнадцять:14:a,п'ятнадцять:15:a,шістнадцять:16:a,сімнадцять:17:a,вісімнадцять:18:a,дев'ятнадцять:19:a,двадцять:20:a,тридцять:30:a,сорок:40:a,п'ятдесят:50:a,шістдесят:60:a,сімдесят:70:a,вісімдесят:80:a,дев'яносто:90:a,сто:100:a,двісті:200:a,триста:300:a,чотириста:400:a,п'ятсот:500:a,шістсот:600:a,сімсот:700:a,вісімсот:800:a,дев'ятсот:900:a,тисяча:1000:t,тисячі:1000:t,тисяч:1000:t,мільйон:1000000:m,мільйони:1000000:m,мільйонів:1000000:m"},
+  en: {o: [['=', 'equals|equal to|equal|is equal to'], ['AC', 'clear all|clear|reset'], ['BS', 'delete|backspace|erase|undo'],
+      [')', 'close parenthesis|close parentheses|close bracket|right parenthesis|right bracket|closing bracket|closing parenthesis|bracket close|parenthesis close|closed bracket|close paren'],
+      ['(', 'open parenthesis|open parentheses|open bracket|left parenthesis|left bracket|opening bracket|opening parenthesis|bracket open|parenthesis open|open paren'], ['PAR', 'bracket|brackets|parenthesis|parentheses'],
+      ['%', 'percent|per cent|percentage'], ['!', 'factorial'], ['^3', 'cubed'], ['²', 'squared'], ['^', 'to the power of|to the power|raised to the power of|raised to|power of|power|caret'],
+      ['√(', 'square root of|square root|root of|root'], ['sin(', 'sine|sin'], ['cos(', 'cosine|cos'], ['tan(', 'tangent|tan'], ['ln(', 'natural logarithm|natural log|ln'], ['log(', 'logarithm|log'], ['abs(', 'absolute value of|absolute value|absolute|modulus|abs'], ['π', 'pi'],
+      ['×', 'multiplied by|multiply by|multiplied|multiply|times|x'], ['÷', 'divided by|divide by|divided|divide|over'], ['−', 'minus|subtract|negative'], ['+', 'plus|add'], ['.', 'point|dot|decimal']],
+    n: 'zero:0:a,one:1:a,two:2:a,three:3:a,four:4:a,five:5:a,six:6:a,seven:7:a,eight:8:a,nine:9:a,ten:10:a,eleven:11:a,twelve:12:a,thirteen:13:a,fourteen:14:a,fifteen:15:a,sixteen:16:a,seventeen:17:a,eighteen:18:a,nineteen:19:a,twenty:20:a,thirty:30:a,forty:40:a,fifty:50:a,sixty:60:a,seventy:70:a,eighty:80:a,ninety:90:a,hundred:100:h,thousand:1000:t,million:1000000:m'},
+  es: {o: [['=', 'igual a|igual|es igual a'], ['AC', 'borrar todo|limpiar todo|limpiar|reiniciar'], ['BS', 'borrar|eliminar|atrás|atras'],
+      [')', 'cerrar paréntesis|cerrar parentesis|cierra paréntesis|cierra parentesis|paréntesis cerrado|parentesis cerrado|cerrar corchete'], ['(', 'abrir paréntesis|abrir parentesis|abre paréntesis|abre parentesis|paréntesis abierto|parentesis abierto|abrir corchete'], ['PAR', 'paréntesis|parentesis'],
+      ['%', 'por ciento|porciento|porcentaje'], ['!', 'factorial'], ['^3', 'al cubo|cubo'], ['²', 'al cuadrado|cuadrado'], ['^', 'elevado a la|elevado a|a la potencia de|a la potencia|potencia'],
+      ['√(', 'raíz cuadrada de|raiz cuadrada de|raíz cuadrada|raiz cuadrada|raíz de|raiz de|raíz|raiz'], ['sin(', 'seno'], ['cos(', 'coseno'], ['tan(', 'tangente'], ['ln(', 'logaritmo natural'], ['log(', 'logaritmo'], ['abs(', 'valor absoluto de|valor absoluto|módulo'], ['π', 'pi'],
+      ['×', 'multiplicado por|multiplicar por|multiplicado|veces|por'], ['÷', 'dividido por|dividido entre|dividido|dividir entre|dividir por|dividir|entre'], ['−', 'menos|restar|resta'], ['+', 'más|mas|sumar|suma'], ['.', 'coma|punto']],
+    n: 'cero:0:a,uno:1:a,una:1:a,un:1:a,dos:2:a,tres:3:a,cuatro:4:a,cinco:5:a,seis:6:a,siete:7:a,ocho:8:a,nueve:9:a,diez:10:a,once:11:a,doce:12:a,trece:13:a,catorce:14:a,quince:15:a,dieciséis:16:a,diecisiete:17:a,dieciocho:18:a,diecinueve:19:a,veinte:20:a,veintiuno:21:a,veintidós:22:a,veintitrés:23:a,veinticuatro:24:a,veinticinco:25:a,veintiséis:26:a,veintisiete:27:a,veintiocho:28:a,veintinueve:29:a,treinta:30:a,cuarenta:40:a,cincuenta:50:a,sesenta:60:a,setenta:70:a,ochenta:80:a,noventa:90:a,cien:100:a,ciento:100:a,doscientos:200:a,trescientos:300:a,cuatrocientos:400:a,quinientos:500:a,seiscientos:600:a,setecientos:700:a,ochocientos:800:a,novecientos:900:a,mil:1000:t,millón:1000000:m,millones:1000000:m'},
+  ca: {o: [['=', 'igual a|igual|és igual a'], ['AC', 'esborrar tot|netejar'], ['BS', 'esborrar|enrere'], [')', 'tancar parèntesi|tanca parèntesi|parèntesi tancat'], ['(', 'obrir parèntesi|obre parèntesi|parèntesi obert'], ['PAR', 'parèntesi'],
+      ['%', 'per cent|percent'], ['²', 'al quadrat|quadrat'], ['^3', 'al cub|cub'], ['^', 'elevat a|potència'], ['√(', 'arrel quadrada de|arrel quadrada|arrel de|arrel'], ['sin(', 'sinus'], ['cos(', 'cosinus'], ['tan(', 'tangent'], ['π', 'pi'],
+      ['×', 'multiplicat per|multiplicar per|vegades|per'], ['÷', 'dividit per|dividit entre|dividit|dividir|entre'], ['−', 'menys|restar'], ['+', 'més|sumar|suma'], ['.', 'coma|punt']], n: ''},
+  de: {o: [['=', 'ist gleich|gleich|ergibt'], ['AC', 'alles löschen|zurücksetzen'], ['BS', 'löschen|zurück'], [')', 'klammer zu|schließende klammer|klammer schließen'], ['(', 'klammer auf|öffnende klammer|klammer öffnen'], ['PAR', 'klammer'],
+      ['%', 'prozent'], ['!', 'fakultät'], ['²', 'zum quadrat|quadrat'], ['^3', 'hoch drei'], ['^', 'hoch|potenz'], ['√(', 'quadratwurzel aus|wurzel aus|quadratwurzel|wurzel'], ['sin(', 'sinus'], ['cos(', 'kosinus|cosinus'], ['tan(', 'tangens'], ['ln(', 'natürlicher logarithmus'], ['log(', 'logarithmus'], ['abs(', 'betrag von|betrag'], ['π', 'pi'],
+      ['×', 'multipliziert mit|multiplizieren mit|mal'], ['÷', 'geteilt durch|dividiert durch|geteilt|durch'], ['−', 'minus|abzüglich'], ['+', 'plus|addiert mit'], ['.', 'komma|punkt']], n: ''},
+  fr: {o: [['=', 'égal à|égal|égale|ça fait'], ['AC', 'tout effacer|effacer tout|réinitialiser'], ['BS', 'effacer|supprimer|retour'], [')', 'fermer la parenthèse|ferme la parenthèse|fermer parenthèse|parenthèse fermante|parenthèse fermée'], ['(', 'ouvrir la parenthèse|ouvre la parenthèse|ouvrir parenthèse|parenthèse ouvrante|parenthèse ouverte'], ['PAR', 'parenthèse'],
+      ['%', 'pour cent|pourcent|pourcentage'], ['!', 'factorielle'], ['^3', 'au cube|cube'], ['²', 'au carré|carré'], ['^', 'à la puissance|puissance|exposant'], ['√(', 'racine carrée de|racine carrée|racine de|racine'], ['sin(', 'sinus'], ['cos(', 'cosinus'], ['tan(', 'tangente'], ['ln(', 'logarithme népérien|logarithme naturel'], ['log(', 'logarithme'], ['abs(', 'valeur absolue de|valeur absolue'], ['π', 'pi'],
+      ['×', 'multiplié par|multiplier par|fois'], ['÷', 'divisé par|diviser par|divisé'], ['−', 'moins|soustraire'], ['+', 'plus|ajouter'], ['.', 'virgule|point']], n: ''},
+  it: {o: [['=', 'uguale a|uguale|è uguale a'], ['AC', 'cancella tutto|azzera'], ['BS', 'cancella|indietro|elimina'], [')', 'chiudi parentesi|chiusa parentesi|parentesi chiusa|chiudere parentesi'], ['(', 'apri parentesi|aperta parentesi|parentesi aperta|aprire parentesi'], ['PAR', 'parentesi'],
+      ['%', 'per cento|percento|percentuale'], ['!', 'fattoriale'], ['^3', 'al cubo|cubo'], ['²', 'al quadrato|quadrato'], ['^', 'elevato a|alla potenza di|alla potenza|potenza'], ['√(', 'radice quadrata di|radice quadrata|radice di|radice'], ['sin(', 'seno'], ['cos(', 'coseno'], ['tan(', 'tangente'], ['ln(', 'logaritmo naturale'], ['log(', 'logaritmo'], ['abs(', 'valore assoluto di|valore assoluto|modulo'], ['π', 'pi greco|pi'],
+      ['×', 'moltiplicato per|moltiplicare per|volte|per'], ['÷', 'diviso per|diviso|dividere per'], ['−', 'meno|sottrarre'], ['+', 'più|piu|somma'], ['.', 'virgola|punto']], n: ''},
+  pt: {o: [['=', 'igual a|igual|é igual a'], ['AC', 'limpar tudo|limpar|reiniciar'], ['BS', 'apagar|voltar'], [')', 'fechar parêntese|fecha parêntese|parêntese fechado|fechar parênteses|fecha parênteses'], ['(', 'abrir parêntese|abre parêntese|parêntese aberto|abrir parênteses|abre parênteses'], ['PAR', 'parêntese|parênteses|parêntesis'],
+      ['%', 'por cento|porcento|percentagem'], ['!', 'fatorial|factorial'], ['^3', 'ao cubo|cubo'], ['²', 'ao quadrado|quadrado'], ['^', 'elevado a|elevado à|à potência de|potência de|potência'], ['√(', 'raiz quadrada de|raiz quadrada|raiz de|raiz'], ['sin(', 'seno'], ['cos(', 'cosseno'], ['tan(', 'tangente'], ['ln(', 'logaritmo natural'], ['log(', 'logaritmo'], ['abs(', 'valor absoluto de|valor absoluto|módulo'], ['π', 'pi'],
+      ['×', 'multiplicado por|multiplicar por|vezes|por'], ['÷', 'dividido por|dividido|dividir por|sobre'], ['−', 'menos|subtrair'], ['+', 'mais|somar|soma'], ['.', 'vírgula|ponto']], n: ''},
+  pl: {o: [['=', 'równa się|równe|równa|wynosi'], ['AC', 'wyczyść wszystko|wyczyść|reset'], ['BS', 'usuń|cofnij'], [')', 'zamknij nawias|zamknięty nawias|nawias zamykający'], ['(', 'otwórz nawias|otwarty nawias|nawias otwierający'], ['PAR', 'nawias'],
+      ['%', 'procent\\S*'], ['!', 'silnia'], ['²', 'do kwadratu|kwadrat'], ['^3', 'do sześcianu|sześcian'], ['^', 'do potęgi|potęga|w potędze'], ['√(', 'pierwiastek kwadratowy z|pierwiastek z|pierwiastek'], ['sin(', 'sinus'], ['cos(', 'cosinus'], ['tan(', 'tangens'], ['ln(', 'logarytm naturalny'], ['log(', 'logarytm'], ['abs(', 'wartość bezwzględna|moduł'], ['π', 'pi'],
+      ['×', 'pomnożone przez|pomnożyć przez|razy'], ['÷', 'podzielone przez|dzielone przez|podzielić przez|dzielić przez'], ['−', 'minus|odjąć|odejmij'], ['+', 'plus|dodać|dodaj'], ['.', 'przecinek|kropka']], n: ''},
+  cs: {o: [['=', 'rovná se|rovno'], ['AC', 'vymazat vše|smazat vše'], ['BS', 'smazat|zpět|vymazat'], [')', 'zavřít závorku|zavřená závorka|pravá závorka|uzavřít závorku'], ['(', 'otevřít závorku|otevřená závorka|levá závorka'], ['PAR', 'závorka|závorku'],
+      ['%', 'procent\\S*'], ['!', 'faktoriál'], ['²', 'na druhou'], ['^3', 'na třetí'], ['√(', 'druhá odmocnina z|odmocnina z|odmocnina'], ['sin(', 'sinus'], ['cos(', 'kosinus'], ['tan(', 'tangens'], ['ln(', 'přirozený logaritmus'], ['log(', 'logaritmus'], ['abs(', 'absolutní hodnota'], ['π', 'pí|pi'],
+      ['×', 'krát|vynásobit|vynásobeno'], ['÷', 'děleno|dělit'], ['−', 'mínus|odečíst'], ['+', 'plus|přičíst|přidat'], ['.', 'čárka|tečka']], n: ''},
+  nl: {o: [['=', 'is gelijk aan|gelijk aan|uitkomst'], ['AC', 'alles wissen|wis alles|reset'], ['BS', 'wissen|verwijderen|terug'], [')', 'haakje sluiten|sluit haakje|haakje dicht|rechter haakje'], ['(', 'haakje openen|open haakje|haakje open|linker haakje'], ['PAR', 'haakje'],
+      ['%', 'procent'], ['!', 'faculteit'], ['^3', 'in de derde macht|kubus'], ['²', 'in het kwadraat|kwadraat'], ['^', 'tot de macht|macht'], ['√(', 'wortel uit|wortel van|vierkantswortel van|vierkantswortel|wortel'], ['sin(', 'sinus'], ['cos(', 'cosinus'], ['tan(', 'tangens'], ['ln(', 'natuurlijke logaritme'], ['log(', 'logaritme'], ['abs(', 'absolute waarde'], ['π', 'pi'],
+      ['×', 'vermenigvuldigd met|vermenigvuldigen met|keer|maal'], ['÷', 'gedeeld door|delen door|gedeeld'], ['−', 'minus|aftrekken|min'], ['+', 'plus|optellen|bij'], ['.', 'komma|punt']], n: ''}
+};
+const SPEECH_FILL = /^(и|та|і|and|y|e|et|und|en|і|на|в|у|из|з|от|від|of|to|the|de|di|por|a)$/;
+function calcSpeechPrep(lang){
+  const D = SPEECH[lang] || SPEECH.en; if(D._c) return D;
+  D._c = D.o.map(([tok, alts])=> [tok, new RegExp('(\\s)(?:' + alts + ')(?=\\s)', 'g')]);
+  D._n = {}; (D.n || '').split(',').forEach(x=>{ if(!x) return; const p = x.split(':'); D._n[p[0]] = [+p[1], p[2]]; });
+  return D;
+}
+// -> {expr, eq, cmd}; every spoken phrase becomes text for the expression
+function calcSpeech(raw, lang){
+  const D = calcSpeechPrep(lang);
+  let s = ' ' + String(raw || '').toLowerCase().replace(/[’ʼ`´]/g, "'") + ' ';
+  s = s.replace(/[‑–—−]/g, '-').replace(/(\d)[ ]*,[ ]*(\d)/g, '$1.$2').replace(/(\d)\s*[xх*·]\s*(?=[\d(])/g, '$1 × ').replace(/\s*([+\-×÷:*\/^()!%=])\s*/g, ' $1 ').replace(/(\d)\s+(?=\d{3}(?!\d))/g, '$1');
+  const T = x=> ' \uE000' + x + '\uE001 ';
+  D._c.forEach(([tok, re])=>{ re.lastIndex = 0; s = s.replace(re, (m, sp)=> sp + T(tok).slice(1)); });
+  const raws = s.trim().split(/\s+/).filter(Boolean);
+  // numbers written as words
+  const lex = D._n, toks = []; let run = null, dec = false, eq = false, cmd = null;
+  const flush = ()=>{ if(run){ toks.push(String(run.total + run.cur)); run = null; } };
+  for(let w of raws){
+    const m = /^\uE000(.*)\uE001$/.exec(w);
+    if(m){ flush(); const tk = m[1]; if(tk === '.') dec = true; else if(tk !== 'π') dec = false; if(tk === '=') eq = true; else if(tk === 'AC' || tk === 'BS') cmd = tk; else toks.push(tk); continue; }
+    const nw = lex[w];
+    if(nw){
+      if(dec){ if(nw[0] < 10){ toks.push(String(nw[0])); continue; } dec = false; }
+      if(!run) run = {total: 0, cur: 0};
+      if(nw[1] === 'a') run.cur += nw[0]; else if(nw[1] === 'h') run.cur = (run.cur || 1) * 100; else { run.total += (run.cur || 1) * nw[0]; run.cur = 0; }
+      continue;
+    }
+    if(run && SPEECH_FILL.test(w)) continue;
+    flush();
+    if(/^\d+(?:\.\d+)?$/.test(w) || /^[+−×÷^()!%=]$/.test(w) || w === '²' || w === 'π' || w === '³'){ if(w === '='){ eq = true; continue; } toks.push(w === '³' ? '^3' : w); if(!/^\d/.test(w)) dec = false; }
+    else if(w === '-'){ toks.push('−'); } else if(w === ':' || w === '/'){ toks.push('÷'); } else if(w === '*'){ toks.push('×'); }
+    // any other word is dropped
+  }
+  flush();
+  // one bracket word: opens at depth 0, closes otherwise
+  let depth = 0; const out = [];
+  for(let tk of toks){
+    if(tk === 'PAR') tk = depth > 0 ? ')' : '(';
+    if(tk === '(' || /\($/.test(tk)) depth++; else if(tk === ')') depth--;
+    out.push(tk);
+  }
+  // sin 30 / корень из 16: a function with a bare number closes after the number
+  const fin = [];
+  for(let i = 0; i < out.length; i++){
+    const tk = out[i]; fin.push(tk);
+    if(/^[a-zа-я√∛₂⁻¹]+\($/.test(tk) || tk === '√(' || tk === '∛('){
+      if(i + 1 < out.length && (/^\d/.test(out[i + 1]) || out[i + 1] === 'π')){
+        fin.push(out[++i]);
+        while(i + 2 < out.length && out[i + 1] === '.' && /^\d/.test(out[i + 2])){ fin.push('.', out[i + 2]); i += 2; }
+        fin.push(')');
+      }
+    }
+  }
+  return {expr: fin.join('').replace(/\.+/g, '.'), eq, cmd};
+}
+// ---- the window: keys, the expression field, the microphone
 (function calcInit(){
   const dm = (1.1).toLocaleString(LOCALE).replace(/\d/g, '') || ',';
-  const KS = [['AC', 'AC', 'ac'], ['BS', '⌫', 'bs'], ['MR', 'MR', 'fn'], ['PICK', '📅', 'fn'],
-    ['M+', 'M+', 'fn'], ['M-', 'M-', 'fn'], ['MC', 'MC', 'fn'], ['÷', '÷', 'fn'],
-    ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['×', '×', 'fn'],
-    ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['-', '−', 'fn'],
-    ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['+', '+', 'fn'],
-    ['0', '0', ''], [',', dm, ''], ['%', '%', 'fn'], ['=', '=', 'fn']];
+  const KS = [['AC', 'AC', 'ac'], ['BS', '⌫', 'bs'], ['LP', '(', 'fn'], ['RP', ')', 'fn'],
+    ['MR', 'MR', 'fn'], ['M+', 'M+', 'fn'], ['M-', 'M-', 'fn'], ['MC', 'MC', 'fn'],
+    ['7', '7', ''], ['8', '8', ''], ['9', '9', ''], ['÷', '÷', 'fn'],
+    ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['×', '×', 'fn'],
+    ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['-', '−', 'fn'],
+    ['0', '0', ''], [',', dm, ''], ['%', '%', 'fn'], ['+', '+', 'fn'],
+    ['PICK', '📅', 'fn', 2], ['=', '=', 'fn', 2]];
   const KE = [['INV', '⇆', 'fn'], ['DEG', '', 'fn'], ['SQRT', '√', 'fn'], ['ABS', '|x|', 'fn'],
     ['SIN', 'sin', 'fn'], ['COS', 'cos', 'fn'], ['TAN', 'tan', 'fn'], ['PI', 'π', 'fn'],
     ['LN', 'ln', 'fn'], ['LOG', 'log', 'fn'], ['INVX', '1/x', 'fn'], ['E', 'e', 'fn'],
@@ -12881,9 +13013,15 @@ function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value
     ['4', '4', ''], ['5', '5', ''], ['6', '6', ''], ['-', '−', 'fn'],
     ['1', '1', ''], ['2', '2', ''], ['3', '3', ''], ['+', '+', 'fn'],
     ['PAR', '( )', 'fn'], ['0', '0', ''], [',', dm, ''], ['=', '=', 'fn']];
-  const kp = $c('cKeys');
-  window.calcDo = k=>{ if(CALC.mode === 'e') engKey(k); else calcKey(k); };
-  // labels that depend on the state (inverse / degrees)
+  const kp = $c('cKeys'), ta = $c('cExpr');
+  window.calcDo = k=>{ engKey(k); };
+  // a quick tap is never counted twice: the same key within 70 ms is ignored, and the click that follows a touch is dropped
+  const lastK = {};
+  const bindKey = (b, k)=>{
+    const press = ()=>{ const n = Date.now(); if(lastK[k] && n - lastK[k] < 70) return; lastK[k] = n; calcDo(k); };
+    b.addEventListener('pointerdown', e=>{ if(e.pointerType === 'mouse' && e.button !== 0) return; b._pd = Date.now(); press(); });
+    b.addEventListener('click', e=>{ if(b._pd && Date.now() - b._pd < 3000 && e.detail !== 0){ b._pd = 0; return; } press(); });   // keyboard activation (detail 0) still works
+  };
   window.calcRelabel = ()=>{
     if(CALC.mode !== 'e') return;
     const L = {SIN: CENG.inv ? 'sin⁻¹' : 'sin', COS: CENG.inv ? 'cos⁻¹' : 'cos', TAN: CENG.inv ? 'tan⁻¹' : 'tan', LOG: CENG.inv ? 'log₂' : 'log', SQRT: CENG.inv ? '∛' : '√', ABS: CENG.inv ? 'n!' : '|x|', DEG: CENG.deg ? 'Deg' : 'Rad'};
@@ -12891,20 +13029,20 @@ function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value
   };
   window.calcBuildKeys = ()=>{
     kp.innerHTML = ''; $c('calcOv').querySelector('.cw').classList.toggle('eng', CALC.mode === 'e');
-    (CALC.mode === 'e' ? KE : KS).forEach(([k, lab, cls])=>{
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; if(cls) b.className = cls;
+    (CALC.mode === 'e' ? KE : KS).forEach(([k, lab, cls, span])=>{
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; if(cls) b.className = cls; if(span) b.style.gridColumn = 'span ' + span;
       if(k === 'PICK'){ b.innerHTML = '<span>📅</span><small>' + esc(t('calc_pick')) + '</small>'; b.onclick = ()=> calMenuOpen(()=> pkOpen()); }
-      else {
-        b.textContent = lab;
-        // fire on the touch itself (a click is dropped when the finger moves a little); the click that follows is ignored
-        b.addEventListener('pointerdown', e=>{ if(e.pointerType === 'mouse' && e.button !== 0) return; b._pd = Date.now(); calcDo(k); });
-        b.addEventListener('click', e=>{ if(b._pd && Date.now() - b._pd < 800 && e.detail !== 0){ b._pd = 0; return; } calcDo(k); });   // keyboard activation (detail 0) still works
-      }
+      else { b.textContent = lab; bindKey(b, k); }
       kp.appendChild(b);
     });
     $c('cMode').querySelectorAll('button').forEach(b=> b.classList.toggle('on', b.dataset.m === CALC.mode));
     calcRelabel();
   };
+  kp.addEventListener('mousedown', e=> e.preventDefault());             // the keys keep the caret in the expression
+  // the four memory keys of the engineering calculator: one row right under the answer
+  const mr = $c('cMemRow'); mr.innerHTML = '';
+  [['MC', 'MC'], ['MR', 'MR'], ['M+', 'M+'], ['M-', 'M−']].forEach(([k, lab])=>{ const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = lab; bindKey(b, k); mr.appendChild(b); });
+  mr.addEventListener('mousedown', e=> e.preventDefault());
   $c('cMode').querySelectorAll('button').forEach(b=>{
     b.textContent = t(b.dataset.m === 'e' ? 'calc_m_eng' : 'calc_m_simple');
     b.onclick = ()=>{ CALC.mode = b.dataset.m; prefs.__calcMode = CALC.mode; savePrefs(); calcBuildKeys(); calcPaint(); };
@@ -12916,15 +13054,38 @@ function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value
   $c('cBtnCopy').onclick = e=> calcCopyText(calcText(), e.currentTarget);
   $c('cDispCopy').onclick = e=> calcCopyText(calcDispText().replace(/\s/g, ' '), e.currentTarget);
   $c('cBtnMail').onclick = ()=>{ location.href = 'mailto:?subject=' + encodeURIComponent(t('calc_btn')) + '&body=' + encodeURIComponent(calcText()); };
-  $c('cBtnClr').onclick = ()=>{ calAsk(t('calc_confirm'), ()=>{ if(CALC.mode === 'e'){ CENG.hist = []; CENG.expr = ''; CENG.fresh = false; CENG.last = null; engSave(); } else { CALC.rows = []; CALC.cur = ''; CALC.pend = '+'; calcSaveTape(); } calcPaint(); }); };
-  document.addEventListener('keydown', e=>{                          // the keyboard of the computer
+  $c('cBtnClr').onclick = ()=>{ calAsk(t('calc_confirm'), ()=>{ const E = curE(); E.hist = []; E.expr = ''; E.fresh = false; E.last = null; E.bold = false; E.s0 = E.s1 = 0; engSave(); calcPaint(); }); };
+  // ---- the expression field: a tap / the arrow keys put the caret anywhere; what is typed, pasted or spoken there is cleaned and calculated at once
+  const rd = ()=>{ const E = curE(), a = ta.selectionStart, b = ta.selectionEnd; if(a == null) return; E.s0 = a; E.s1 = b; ta._dc = [a, b]; };
+  ['select', 'keyup', 'mouseup', 'touchend', 'focus'].forEach(ev=> ta.addEventListener(ev, rd));
+  document.addEventListener('selectionchange', ()=>{ if(document.activeElement === ta) rd(); });
+  ta.addEventListener('click', ()=>{ rd(); const E = curE(); if(E.fresh || E.bold){ E.fresh = false; E.bold = false; E.rep = null; calcPaint(); } });     // a tap on the expression = editing it
+  ta.addEventListener('input', ()=>{
+    const E = curE(), n = calcNorm(ta.value, ta.selectionStart);
+    E.expr = n.text; E.s0 = E.s1 = n.caret; E.fresh = false; E.bold = false; E.rep = null; E.last = null;
+    const wantEq = window._calcSpeechEq; window._calcSpeechEq = false;
+    engSave(); calcPaint();
+    if(wantEq) calcDo('=');
+  });
+  ta.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); calcDo('='); } else if(e.key === 'Escape'){ e.preventDefault(); closeCalc(); } });
+  // ---- the microphone: the dictation of the app, with every phrase turned into expression text at the caret (or over the selection)
+  const mic = $c('cMic'); mic.innerHTML = MIC; mic.title = t('dict_listen'); mic.setAttribute('aria-label', t('dict_listen'));
+  const hook = (raw, live)=>{
+    const r = calcSpeech(raw, LANG_EFF);
+    if(live){ if(r.expr) setTimeout(()=> calcLiveResult(), 0); return r.expr ? r.expr + ';' : ''; }
+    if(r.cmd){ setTimeout(()=>{ const E = curE(); const n = calcNorm(ta.value, ta.selectionStart); E.expr = n.text; E.s0 = E.s1 = n.caret; calcDo(r.cmd); }, 0); return ''; }
+    if(r.eq) window._calcSpeechEq = true;
+    return r.expr ? r.expr + ';' : '';
+  };
+  mic.onclick = ()=>{ dictToggle(ta, mic, hook); };
+  document.addEventListener('keydown', e=>{                          // the keyboard of the computer (outside the expression field)
     if($c('calcOv').hidden || !$c('calcPick').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-    if(e.target && e.target.tagName === 'INPUT') return;
+    if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     const k = e.key;
     if(/^\d$/.test(k)) calcDo(k); else if(k === '.' || k === ',') calcDo(','); else if(k === '+' || k === '-') calcDo(k);
     else if(k === '*' || k === 'x') calcDo('×'); else if(k === '/') calcDo('÷'); else if(k === '%') calcDo('%');
-    else if(CALC.mode === 'e' && k === '^') calcDo('^'); else if(CALC.mode === 'e' && k === '!') calcDo('!');
-    else if(CALC.mode === 'e' && k === '(') calcDo('LP'); else if(CALC.mode === 'e' && k === ')') calcDo('RP');
+    else if(k === '^') calcDo('^'); else if(CALC.mode === 'e' && k === '!') calcDo('!');
+    else if(k === '(') calcDo('LP'); else if(k === ')') calcDo('RP');
     else if(k === 'Enter' || k === '=') calcDo('='); else if(k === 'Backspace') calcDo('BS'); else if(k === 'Delete') calcDo('AC');
     else if(k === 'Escape') closeCalc(); else return;
     e.preventDefault();
@@ -12935,6 +13096,8 @@ function calcCopyOld(txt){ const a = document.createElement('textarea'); a.value
   cb.onchange = ()=>{ prefs.__calcShow = cb.checked; savePrefs(); paint(); renderCalendar(); };
   btn.onclick = openCalc; paint();
 })();
+// the answer while a phrase is still being spoken (the text in the field is not final yet)
+function calcLiveResult(){ const n = calcNorm($c('cExpr').value, 0), E = curE(); calcShowResult(calcResultOf(null, n.text)); }
 // ================= several calendars with numbers + the built-in pedometer =================
 var CAL_TPL = [['profit', ''], ['weight', 'cal_u_kg'], ['made', 'cal_u_pcs'], ['filled', 'cal_u_l'], ['cycle', '']];
 var CAL_K = 'calCals2', CALS = {act: 'main', list: [], del: []};
@@ -13391,7 +13554,7 @@ function calcMainPaint(){
   $c('pkHint').textContent = t('calc_hint'); $c('pkAdd').textContent = t('calc_tocalc'); $c('calcRepAdd').textContent = t('calc_tocalc');
   const shift = k=>{ const d = new Date(PK.y, PK.m + k, 1); PK.y = d.getFullYear(); PK.m = d.getMonth(); pkRender(); };
   $c('pkPrev').onclick = ()=> shift(-1); $c('pkNext').onclick = ()=> shift(1); $c('pkClose').onclick = pkClose;
-  const put = S=>{ CALC.cur = String(calcRound(S.sum)); CALC.pend = CALC.pend || '+'; calcSaveTape(); };
+  const put = S=>{ calcPutNumber(calcRound(S.sum)); };
   $c('calcRepHint').textContent = t('calc_hint'); $c('pkClr').textContent = t('calc_reset'); $c('calcRepClr').textContent = t('calc_reset');
   $c('pkClr').onclick = ()=>{ PK.set.clear(); PK.last = null; selPaint(PK, '#pkGrid'); pkReport(); };
   $c('calcRepClr').onclick = ()=>{ SELM.set.clear(); SELM.last = null; calcMainPaint(); };
@@ -15997,6 +16160,7 @@ function dictAvail(){
 function dictPut(raw, final){
   const f = DICT.field; if(!f) return;
   let txt = String(raw || '');
+  if(!final && DICT.hook && DICT.hook.live !== false && DICT.field && DICT.field.id === 'cExpr'){ try{ const h = DICT.hook(txt, true); if(h != null) txt = h; }catch(e){} }   // the calculator shows the expression while it is being spoken
   if(final){
     // the live (partial) text of this phrase is taken out first: the hook may change the field (a birthday adds a fixed start)
     f.value = f.value.slice(0, DICT.pos) + f.value.slice(DICT.end); DICT.end = DICT.pos;
