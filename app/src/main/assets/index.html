@@ -13175,7 +13175,12 @@ function calcSpeech(raw, lang){
     if(r.eq) window._calcSpeechEq = true;
     return r.expr ? r.expr + ';' : '';
   };
-  mic.onclick = ()=>{ dictToggle(ta, mic, hook, {calc: true}); };
+  mic.onclick = ()=>{
+    // after "=" the next dictation is a NEW expression, unless the caret was put into the expression by a tap (that tap leaves the "finished" state)
+    const E = curE();
+    if(!DICT.on && (E.fresh || E.bold)){ E.expr = ''; E.fresh = false; E.bold = false; E.rep = null; E.last = null; E.s0 = E.s1 = 0; calcRowEnd(); calcPaint(); ta._dc = [0, 0]; }
+    dictToggle(ta, mic, hook, {calc: true});
+  };
   document.addEventListener('keydown', e=>{                          // the keyboard of the computer (outside the expression field)
     if($c('calcOv').hidden || !$c('calcPick').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
