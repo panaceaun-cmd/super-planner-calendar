@@ -13092,6 +13092,8 @@ function calcSpeechPrep(lang){
 // the recogniser may give several readings of one phrase (joined by \u0001): the one that makes the most sense as a sum is taken
 function calcSpeechBest(raw, lang){
   const alts = String(raw || '').split('\u0001').map(x=> x.trim()).filter(Boolean); let best = null, bs = -1;
+  // the recogniser's FIRST reading is its best one: it wins whenever it makes a valid sum (the other readings are only a fallback)
+  if(alts.length > 1){ const r0 = calcSpeech(alts[0], lang); if(r0.cmd || r0.eq || (r0.expr && !/[+−×÷^(.]$/.test(r0.expr) && !engTry(r0.expr).err)){ r0.heard = alts[0]; return r0; } }
   alts.forEach((a, i)=>{
     const r = calcSpeech(a, lang); let sc = r.expr.replace(/[^\d+−×÷^()!%π√]/g, '').length + (r.cmd || r.eq ? 3 : 0);
     if(r.expr){ const t0 = engTry(r.expr); if(!t0.err) sc += 100; }
@@ -16537,6 +16539,8 @@ function dictToggle(field, btn, hook, opts){
 window.onDictEvent = function(type, text){
   if(VL) vlEvent(type, text);
   if((type === 'partial' || type === 'final') && text && text !== DICT.lastTxt){ DICT.lastTxt = text; DICT.at = Date.now(); DICT.spoken = true; }
+  // the same final phrase delivered twice within 1.2 s (the recogniser restarts) is written once
+  if(type === 'final' && DICT.field && DICT.field.id === 'cExpr'){ const n = Date.now(); if(text && text === DICT.lastFin && n - (DICT.lastFinAt || 0) < 1200){ DICT.lastFinAt = n; return; } DICT.lastFin = text; DICT.lastFinAt = n; }
   if(type === 'start'){ showToast('🎤 ' + t(DICT.calc ? 'calc_say' : 'dict_listen'), 2500); }
   else if(type === 'partial'){ if(DICT.field) dictPut(text, false); }
   else if(type === 'final'){ if(DICT.field) dictPut(text, true); }
