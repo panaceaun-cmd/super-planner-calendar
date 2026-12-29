@@ -13301,7 +13301,7 @@ function calcSpeech(raw, lang){
   const mic = $c('cMic'); mic.innerHTML = MIC; mic.title = t('dict_listen'); mic.setAttribute('aria-label', t('dict_listen'));
   const hook = (raw, live)=>{
     const r = calcSpeechBest(raw, LANG_EFF);
-    if(!live){ try{ const hd = $c('cHeard'); hd.style.display = 'block'; hd.textContent = '🎤 «' + String(raw).split('\u0001').join('» / «') + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')) + (window.AndroidBridge && AndroidBridge.dictStartCalcMode ? '  [' + (prefs.__calcModel || 'auto') + ']' : ''); }catch(e){} }
+    if(!live){ try{ const hd = $c('cHeard'); hd.style.display = 'block'; hd.textContent = '🎤 «' + String(raw).split('\u0001').join('» / «') + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')) + (window.AndroidBridge && AndroidBridge.dictStartCalcMode ? '  [' + calcModelEff() + ']' : ''); }catch(e){} }
     if(!live){ try{ showToast('🎤 «' + String(raw).split('\u0001').join('» / «') + '» → ' + (r.expr || r.cmd || (r.eq ? '=' : '?')), 7000); }catch(e){} }
     if(live){ if(r.expr) setTimeout(()=> calcLiveResult(), 0); return r.expr ? r.expr + ';' : ''; }
     if(r.cmd){ setTimeout(()=>{ const E = curE(); const n = calcNorm(ta.value, ta.selectionStart); E.expr = n.text; E.s0 = E.s1 = n.caret; calcDo(r.cmd); }, 0); return ''; }
@@ -16523,7 +16523,7 @@ function dictToggle(field, btn, hook, opts){
   }
   if(btn) btn.classList.add('rec');
   const tag = VOICE_TAG;
-  if(window.AndroidBridge && AndroidBridge.dictStart){ if(opts.calc && AndroidBridge.dictStartCalcMode) AndroidBridge.dictStartCalcMode(tag, prefs.__calcModel || 'auto'); else if(opts.calc && AndroidBridge.dictStartCalc) AndroidBridge.dictStartCalc(tag); else AndroidBridge.dictStart(tag); }
+  if(window.AndroidBridge && AndroidBridge.dictStart){ if(opts.calc && AndroidBridge.dictStartCalcMode) AndroidBridge.dictStartCalcMode(tag, calcModelEff()); else if(opts.calc && AndroidBridge.dictStartCalc) AndroidBridge.dictStartCalc(tag); else AndroidBridge.dictStart(tag); }
   else {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     try{
@@ -16563,18 +16563,20 @@ Object.keys(DICT2_I18N).forEach(l=>{ I18N[l] = Object.assign(I18N[l] || {}, DICT
 
 // the same «how long to listen» settings are shown in every form with a microphone and in Settings; they apply to every dictation
 function dictSecs(){ return Math.max(1, Math.min(100, Math.round(+prefs.__voiceSecs || 2))); }
+// recognition model of the Android calculator: the web-search model wrote «125.2» for the spoken 125125, so the languages whose number WORDS the parser knows (ru uk en es) default to the dictation model with unformatted numbers
+function calcModelEff(){ return prefs.__calcModel || (['ru', 'uk', 'en', 'es'].indexOf(LANG_EFF) >= 0 ? 'words' : 'auto'); }
 function dictSetHTML(withModel){
   return `<div class="field vsetrow"><label>🎤 ${esc(t('dict_secs'))}</label><input type="number" class="dsSecs" min="1" max="100" step="1" inputmode="numeric" value="${dictSecs()}"${prefs.__voiceManual ? ' disabled' : ''}>
     <label class="silent-row"><input type="checkbox" class="dsManual"${prefs.__voiceManual ? ' checked' : ''}> <span>${esc(t('dict_manual'))}</span></label>
     ${withModel ? `<label class="silent-row">🧮 ${esc(LANG_EFF === 'ru' ? 'Калькулятор, Android: модель распознавания чисел' : 'Calculator, Android: number recognition model')}
-      <select class="dsModel"><option value="auto">${esc(LANG_EFF === 'ru' ? 'Авто (по умолчанию)' : 'Auto (default)')}</option><option value="free">${esc(LANG_EFF === 'ru' ? 'Диктовка' : 'Dictation')}</option><option value="words">${esc(LANG_EFF === 'ru' ? 'Числа словами' : 'Numbers as words')}</option></select></label>` : ''}</div>`;
+      <select class="dsModel"><option value="">${esc(LANG_EFF === 'ru' ? 'По умолчанию (для вашего языка)' : 'Default (for your language)')}</option><option value="auto">${esc(LANG_EFF === 'ru' ? 'Поисковая модель Google (прежняя)' : 'Google web-search model (old)')}</option><option value="free">${esc(LANG_EFF === 'ru' ? 'Диктовка' : 'Dictation')}</option><option value="words">${esc(LANG_EFF === 'ru' ? 'Числа словами' : 'Numbers as words')}</option></select></label>` : ''}</div>`;
 }
 function dictSetWire(root){
   const all = ()=> document.querySelectorAll('.vsetrow');
   root.querySelectorAll('.vsetrow').forEach(row=>{
     const vs = row.querySelector('.dsSecs'), vm = row.querySelector('.dsManual');
     vs.onchange = ()=>{ let n = Math.round(+vs.value || 2); n = Math.max(1, Math.min(100, n)); prefs.__voiceSecs = n; savePrefs(); all().forEach(r=>{ r.querySelector('.dsSecs').value = n; }); };
-    const sm = row.querySelector('.dsModel'); if(sm){ sm.value = prefs.__calcModel || 'auto'; sm.onchange = ()=>{ prefs.__calcModel = sm.value; savePrefs(); all().forEach(r=>{ const x = r.querySelector('.dsModel'); if(x) x.value = sm.value; }); }; }
+    const sm = row.querySelector('.dsModel'); if(sm){ sm.value = prefs.__calcModel || ''; sm.onchange = ()=>{ prefs.__calcModel = sm.value || undefined; savePrefs(); all().forEach(r=>{ const x = r.querySelector('.dsModel'); if(x) x.value = sm.value; }); }; }
     vm.onchange = ()=>{ prefs.__voiceManual = vm.checked; savePrefs(); all().forEach(r=>{ r.querySelector('.dsManual').checked = vm.checked; r.querySelector('.dsSecs').disabled = vm.checked; }); };
   });
 }
