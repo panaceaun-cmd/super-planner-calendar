@@ -565,6 +565,7 @@ class MainActivity : AppCompatActivity() {
     private var dictRec: SpeechRecognizer? = null
     private var dictOn = false
     private var dictTag = "es-ES"
+    private var dictMode = "auto"          // calculator recognition model: auto / free / words
     private var dictCalc = false             // the calculator: online model first, the web-search language model (better for digits and short phrases), 5 readings of every phrase
     private var dictOffline = true            // ask for the on-device model first; falls back to the online one when it is missing
     private var dictIdleSince = 0L
@@ -597,7 +598,7 @@ class MainActivity : AppCompatActivity() {
     private fun dictListen() {
         if (!dictOn) return
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, if (dictCalc) RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH else RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, if (dictCalc && dictMode == "auto") RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH else RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, dictTag)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, dictTag)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
@@ -607,7 +608,7 @@ class MainActivity : AppCompatActivity() {
             // a pause shorter than 2 s does not end the phrase
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L)
-            if (Build.VERSION.SDK_INT >= 33) putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
+            if (Build.VERSION.SDK_INT >= 33) putExtra(RecognizerIntent.EXTRA_ENABLE_FORMATTING, if (dictCalc && dictMode == "words") RecognizerIntent.FORMATTING_OPTIMIZE_LATENCY else RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY)
         }
         try { dictRec?.startListening(intent) } catch (e: Exception) { dictEmit("error", "start"); dictEnd(true) }
     }
@@ -784,10 +785,13 @@ class MainActivity : AppCompatActivity() {
         fun dictAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(activity)
 
         @JavascriptInterface
-        fun dictStart(languageTag: String) { activity.runOnUiThread { activity.dictCalc = false; activity.dictBegin(languageTag) } }
+        fun dictStart(languageTag: String) { activity.runOnUiThread { activity.dictCalc = false; activity.dictMode = "auto"; activity.dictBegin(languageTag) } }
 
         @JavascriptInterface
         fun dictStartCalc(languageTag: String) { activity.runOnUiThread { activity.dictCalc = true; activity.dictBegin(languageTag) } }
+        /** Calculator dictation with a recognition model chosen in the settings: "auto" (web-search model), "free" (dictation model), "words" (dictation model, spoken numbers kept as words). */
+        @JavascriptInterface
+        fun dictStartCalcMode(languageTag: String, mode: String) { activity.runOnUiThread { activity.dictCalc = true; activity.dictMode = mode; activity.dictBegin(languageTag) } }
 
         @JavascriptInterface
         fun dictStop() { activity.runOnUiThread { activity.dictEnd(true) } }
