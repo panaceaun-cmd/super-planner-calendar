@@ -228,6 +228,7 @@ main{max-width:720px; margin:0 auto; padding:16px; padding-bottom:60px;}
 .cmicrow button{flex:1; border:none; background:var(--c-head); color:var(--c-txt); cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; padding:4px 0; touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
 .cmicrow button:active{filter:brightness(.88);}
 .cmicrow #cPickBtn{font-size:1.2rem; font-weight:600;}
+.cmicrow #cPickBtn .cal-img{height:1.7em; width:auto; vertical-align:middle; display:inline-block;}
 .cmicrow #cPickBtn small{font-size:.72rem; font-weight:700; text-align:start; line-height:1.05;}
 .cmicrow #cMic .mic-img{height:30px; width:auto; display:block; pointer-events:none;}
 .cmicrow #cMic.rec{background:#ef9a9a; animation:cblink 1s steps(1) infinite;}
@@ -12966,6 +12967,9 @@ function calcSyncExpr(E){
   ta.style.fontSize = v.length > 120 ? '1rem' : v.length > 60 ? '1.2rem' : v.length > 30 ? '1.4rem' : '';
   ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, Math.round(window.innerHeight * .4)) + 'px';
 }
+// Windows draws the emoji 📅 differently from Android (Samsung style: red header, rings, JUL / 17): there the same picture is drawn as an image
+const CAL_ICON = '<img class="cal-img" alt="📅" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmRmZGZkIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYzljYWNlIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9InIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmMjZkNzQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNkOTNhNDIiLz48L2xpbmVhckdyYWRpZW50PjxjbGlwUGF0aCBpZD0iYyI+PHJlY3QgeD0iNiIgeT0iOSIgd2lkdGg9IjUyIiBoZWlnaHQ9IjQ5IiByeD0iNiIvPjwvY2xpcFBhdGg+PC9kZWZzPjxyZWN0IHg9IjYiIHk9IjkiIHdpZHRoPSI1MiIgaGVpZ2h0PSI0OSIgcng9IjYiIGZpbGw9InVybCgjYikiIHN0cm9rZT0iI2I0YjViYSIgc3Ryb2tlLXdpZHRoPSIxIi8+PGcgY2xpcC1wYXRoPSJ1cmwoI2MpIj48cmVjdCB4PSI2IiB5PSI5IiB3aWR0aD0iNTIiIGhlaWdodD0iMTkiIGZpbGw9InVybCgjcikiLz48L2c+PHJlY3QgeD0iMTciIHk9IjQuNSIgd2lkdGg9IjQuNSIgaGVpZ2h0PSI5IiByeD0iMi4yIiBmaWxsPSIjZTZlNmVhIiBzdHJva2U9IiNhOWFhYWYiIHN0cm9rZS13aWR0aD0iLjgiLz48cmVjdCB4PSI0Mi41IiB5PSI0LjUiIHdpZHRoPSI0LjUiIGhlaWdodD0iOSIgcng9IjIuMiIgZmlsbD0iI2U2ZTZlYSIgc3Ryb2tlPSIjYTlhYWFmIiBzdHJva2Utd2lkdGg9Ii44Ii8+PGNpcmNsZSBjeD0iMzQiIGN5PSIyMCIgcj0iMSIgZmlsbD0iI2Y2YTNhOCIvPjxjaXJjbGUgY3g9IjM0IiBjeT0iMjMiIHI9IjEiIGZpbGw9IiNmNmEzYTgiLz48Y2lyY2xlIGN4PSIzNCIgY3k9IjI3IiByPSIxIiBmaWxsPSIjZjZhM2E4Ii8+PGNpcmNsZSBjeD0iMzgiIGN5PSIyMCIgcj0iMSIgZmlsbD0iI2Y2YTNhOCIvPjxjaXJjbGUgY3g9IjM4IiBjeT0iMjMiIHI9IjEiIGZpbGw9IiNmNmEzYTgiLz48Y2lyY2xlIGN4PSIzOCIgY3k9IjI3IiByPSIxIiBmaWxsPSIjZjZhM2E4Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIyMCIgcj0iMSIgZmlsbD0iI2Y2YTNhOCIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iMjMiIHI9IjEiIGZpbGw9IiNmNmEzYTgiLz48Y2lyY2xlIGN4PSI0MiIgY3k9IjI3IiByPSIxIiBmaWxsPSIjZjZhM2E4Ii8+PGNpcmNsZSBjeD0iNDYiIGN5PSIyMCIgcj0iMSIgZmlsbD0iI2Y2YTNhOCIvPjxjaXJjbGUgY3g9IjQ2IiBjeT0iMjMiIHI9IjEiIGZpbGw9IiNmNmEzYTgiLz48Y2lyY2xlIGN4PSI0NiIgY3k9IjI3IiByPSIxIiBmaWxsPSIjZjZhM2E4Ii8+PGNpcmNsZSBjeD0iNTAiIGN5PSIyMCIgcj0iMSIgZmlsbD0iI2Y2YTNhOCIvPjxjaXJjbGUgY3g9IjUwIiBjeT0iMjMiIHI9IjEiIGZpbGw9IiNmNmEzYTgiLz48Y2lyY2xlIGN4PSI1MCIgY3k9IjI3IiByPSIxIiBmaWxsPSIjZjZhM2E4Ii8+PHRleHQgeD0iMTEiIHk9IjI0IiBmb250LWZhbWlseT0iU2Vnb2UgVUksQXJpYWwsc2Fucy1zZXJpZiIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSI5LjUiIGZpbGw9IiNmZmYiPkpVTDwvdGV4dD48dGV4dCB4PSIzMiIgeT0iNTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJTZWdvZSBVSSxBcmlhbCxzYW5zLXNlcmlmIiBmb250LXdlaWdodD0iODAwIiBmb250LXNpemU9IjI1IiBmaWxsPSIjMmYzMDMzIj4xNzwvdGV4dD48L3N2Zz4=">';
+function calcPickIcon(){ const sp = document.querySelector('#cPickBtn .cpickic'); if(!sp) return; const w = window.__festivosPlatform === 'windows'; if(sp._w !== w){ sp._w = w; sp.innerHTML = w ? CAL_ICON : '📅'; } }
 function calcPaint(){
   const E = curE(), eng = CALC.mode === 'e';
   const tp = $c('cTape'), hist = $c('cHist');
@@ -12976,7 +12980,7 @@ function calcPaint(){
     hist.innerHTML = html;
   }
   if(!CALC.row) tp.scrollTop = tp.scrollHeight;
-  calcSyncExpr(E); calcShowResult(calcResultOf(E, E.expr));
+  calcPickIcon(); calcSyncExpr(E); calcShowResult(calcResultOf(E, E.expr));
   $c('cDisp').closest('.cdisp').classList.toggle('eq', !!E.bold);
   { const m = calcFrac(CALC.mem) || CX.mk(0n); $c('cMrBar').innerHTML = '<b>MR</b>' + esc(cxFmt(m).text); }
   $c('cMemRow').hidden = !eng;
@@ -13260,7 +13264,7 @@ function calcSpeech(raw, lang){
   calcBuildKeys();
   $c('cTitle').textContent = t('calc_btn');
   $c('cBtnCopy').title = t('calc_copy'); $c('cBtnClr').title = t('calc_clear');
-  const pb = $c('cPickBtn'); pb.innerHTML = '<span>📅</span><small>' + esc(t('calc_pick')) + '</small>'; pb.onclick = ()=> calMenuOpen(()=> pkOpen());
+  const pb = $c('cPickBtn'); pb.innerHTML = '<span class="cpickic">📅</span><small>' + esc(t('calc_pick')) + '</small>'; calcPickIcon(); pb.onclick = ()=> calMenuOpen(()=> pkOpen());
   $c('cBtnClose').onclick = closeCalc;
   $c('cBtnCopy').onclick = e=> calcCopyText(calcText(), e.currentTarget);
   $c('cDispCopy').onclick = e=>{ calcCopyText(calcDispText().replace(/\s/g, ' '), e.currentTarget); setTimeout(calcCarryAnswer, 0); };

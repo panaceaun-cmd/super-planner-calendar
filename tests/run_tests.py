@@ -1286,6 +1286,8 @@ async def main():
               const r = calcSpeechBest('синус 30 плюс корень из 16 равно', 'ru'); out.voice_s = r.expr + (r.eq ? '=' : '');
               CALC.mode = 's'; return out; }""")
             check('calc: simple and engineering calculators share one history (a sum from the simple keyboard is in the engineering one and back) and everything can be dictated in both', _sh['hist_e'] == 1 and _sh['rows_e'] == 1 and _sh['rows_s'] == 2 and _sh['same'] and _sh['voice_s'] == 'sin(30)+√(16)=', str(_sh))
+            _ic = await pg.evaluate("()=>{const pf=window.__festivosPlatform; window.__festivosPlatform='windows'; calcPaint(); const w=!!document.querySelector('#cPickBtn img.cal-img') && document.querySelector('#cPickBtn img.cal-img').getBoundingClientRect().height>10; window.__festivosPlatform='android'; calcPaint(); const a=!document.querySelector('#cPickBtn img.cal-img') && document.querySelector('#cPickBtn .cpickic').textContent==='📅'; window.__festivosPlatform=pf; calcPaint(); return [w,a];}")
+            check('calc: on Windows the «pick on the calendar» button shows the Android-style calendar picture, on Android the system emoji stays', _ic == [True, True], str(_ic))
             check('calc speech: a dictionary for each of the 50 languages', _n50 == 50, str(_n50))
             check('calc hint mode: all 40 hint texts exist in all 50 languages', not _hm, str(_hm[:5]))
             check('calc engineering: the 16 function keys are half as high as the number keys', await pg.evaluate("(()=>{CALC.mode='e';calcBuildKeys();calcPaint();const b=document.querySelectorAll('#cKeys button');return b[0].getBoundingClientRect().height < b[20].getBoundingClientRect().height*0.6;})()"))
