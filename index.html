@@ -12750,8 +12750,11 @@ var CENG = calcMkState(), CSIM = calcMkState();
   [[CENG, 'calcEng1'], [CSIM, 'calcSim1']].forEach(([E, key])=>{
     try{ const s = JSON.parse(localStorage.getItem(key) || 'null'); if(s){ E.hist = Array.isArray(s.hist) ? s.hist.slice(-HIST_MAX) : []; E.deg = !!s.deg; E.expr = typeof s.expr === 'string' ? s.expr : ''; E.s0 = E.s1 = E.expr.length; } }catch(e){}
   });
+  // one-time merge of the two old separate histories into the shared one (the simple calculator's rows first)
+  try{ if(!localStorage.getItem('calcMerged1')){ CENG.hist = CSIM.hist.concat(CENG.hist).slice(-HIST_MAX); if(CENG.expr === '' && CSIM.expr !== ''){ CENG.expr = CSIM.expr; CENG.s0 = CENG.s1 = CENG.expr.length; } CSIM.hist = []; CSIM.expr = ''; localStorage.setItem('calcMerged1', '1'); } }catch(e){}
 })();
-function curE(){ return CALC.mode === 'e' ? CENG : CSIM; }
+// the simple and the engineering calculator share ONE expression, history and memory; the mode changes only the keyboard (everything can be dictated in both)
+function curE(){ return CENG; }
 function engSave(){ try{ localStorage.setItem('calcEng1', JSON.stringify({hist: CENG.hist.slice(-HIST_MAX), deg: CENG.deg, expr: CENG.expr})); localStorage.setItem('calcSim1', JSON.stringify({hist: CSIM.hist.slice(-HIST_MAX), deg: false, expr: CSIM.expr})); }catch(e){} }
 function engAnsExpr(f){                                                     // the result as text that can go back into an expression, exactly
   const p = CX.dec(f, 1000); if(!p.per && !p.trunc) return (p.neg ? '(−' : '') + p.int + (p.pre ? '.' + p.pre : '') + (p.neg ? ')' : '');
@@ -12966,7 +12969,7 @@ function calcSyncExpr(E){
 function calcPaint(){
   const E = curE(), eng = CALC.mode === 'e';
   const tp = $c('cTape'), hist = $c('cHist');
-  const sig = CALC.mode + '|' + E.hist.length + '|' + (CX.dsep || '') + '|' + (E.hist.length ? E.hist[E.hist.length - 1].e : '');
+  const sig = E.hist.length + '|' + (CX.dsep || '') + '|' + (E.hist.length ? E.hist[E.hist.length - 1].e : '');
   if(hist._sig !== sig){                                                      // the whole history is rebuilt only when it changed
     hist._sig = sig; CALC.row = null; let html = '';
     E.hist.forEach((h, i)=>{ html += '<div class="ce" data-i="' + i + '"><input class="hx" data-nomic="1" inputmode="none" virtualkeyboardpolicy="manual" spellcheck="false" autocomplete="off" value="' + esc(calcDispExpr(h.e)).replace(/"/g, '&quot;') + '"><div class="rs">= ' + esc(h.r).replace(/\(([0-9]+)\)/, '<span class="cpd">($1)</span>') + '</div></div>'; });

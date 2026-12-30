@@ -1235,7 +1235,7 @@ async def main():
             _bad = await pg.evaluate("cs=>cs.filter(([l,t,e])=>{const r=calcSpeechBest(t,l);return (r.expr+(r.eq?'=':''))!==e}).map(c=>c[0]+': '+c[1])", _cases)
             check('calc speech: %d standard phrases and numbers with separators (150 000 / 150,000 / 1.234,56) in 12 languages' % len(_cases), not _bad, str(_bad))
             # hint mode: a tap on any key / button shows what it does, an example and the voice command, and does nothing else
-            await pg.evaluate("()=>{CALC.mode='e';calcBuildKeys();calcPaint();calcDo('AC');calcHelpSet(true);}")
+            await pg.evaluate("()=>{CALC.mode='e';CENG.hist=[];calcBuildKeys();calcPaint();calcDo('AC');calcHelpSet(true);}")
             _h = await pg.evaluate("""()=>{const bad=[];const ids=[...document.querySelectorAll('#cKeys button,#cMemRow button,#cMic,#cPickBtn,#cDispCopy,#cDispPaste,#cBtnCopy,#cBtnClr')].map(b=>b.dataset.k||b.id);
               for(const k of ids){const b=document.querySelector(k.length>3&&k[0]==='c'&&k!=='cos'?'#'+k:'[data-k="'+k+'"]'); b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'})); b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
                 const t=document.getElementById('cHelp').innerText; if(document.getElementById('cHelp').hidden||t.length<12||!/🎤/.test(t)) bad.push(k);}
@@ -1275,6 +1275,17 @@ async def main():
             check('calc Android dictation: the same final phrase delivered twice is written once', await pg.evaluate("document.getElementById('cExpr').value==='125125+125'"))
             await pg.evaluate("()=>{window.onDictEvent('end',''); window.AndroidBridge=window.__bk2; window.__festivosPlatform='windows'; calcDo('AC');}")
             check('settings: the calculator recognition model (Auto / Dictation / Numbers as words) is chosen and remembered, and is sent to Android', await pg.evaluate("()=>{const sm=document.querySelector('.dsModel'); if(!sm) return false; sm.value='words'; sm.onchange(); let got=''; const pf=window.__festivosPlatform; window.__festivosPlatform='android'; const bk=window.AndroidBridge; window.AndroidBridge={hasNativeBridge(){return true},dictAvailable(){return true},dictStart(t){},dictStartCalc(t){},dictStartCalcMode(t,m){got=m; setTimeout(()=>window.onDictEvent('start',''),5)},dictStop(){}}; window.onDictEvent('end',''); document.getElementById('cMic').click(); const ok = prefs.__calcModel==='words' && got==='words'; window.onDictEvent('end',''); window.AndroidBridge=bk; window.__festivosPlatform=pf; sm.value=''; sm.onchange(); return ok && calcModelEff()==='words';}"))
+            _sh = await pg.evaluate("""()=>{
+              const out = {}; CALC.mode = 's'; calcBuildKeys(); calcDo('AC'); CENG.hist = []; calcPaint();
+              for(const k of ['7','+','5','=']) calcDo(k);
+              CALC.mode = 'e'; calcBuildKeys(); calcPaint();
+              out.hist_e = CENG.hist.length; out.rows_e = document.querySelectorAll('#cHist .ce').length;
+              for(const k of ['2','×','3','=']) calcDo(k);
+              CALC.mode = 's'; calcBuildKeys(); calcPaint();
+              out.rows_s = document.querySelectorAll('#cHist .ce').length; out.same = curE() === CENG;
+              const r = calcSpeechBest('синус 30 плюс корень из 16 равно', 'ru'); out.voice_s = r.expr + (r.eq ? '=' : '');
+              CALC.mode = 's'; return out; }""")
+            check('calc: simple and engineering calculators share one history (a sum from the simple keyboard is in the engineering one and back) and everything can be dictated in both', _sh['hist_e'] == 1 and _sh['rows_e'] == 1 and _sh['rows_s'] == 2 and _sh['same'] and _sh['voice_s'] == 'sin(30)+√(16)=', str(_sh))
             check('calc speech: a dictionary for each of the 50 languages', _n50 == 50, str(_n50))
             check('calc hint mode: all 40 hint texts exist in all 50 languages', not _hm, str(_hm[:5]))
             check('calc engineering: the 16 function keys are half as high as the number keys', await pg.evaluate("(()=>{CALC.mode='e';calcBuildKeys();calcPaint();const b=document.querySelectorAll('#cKeys button');return b[0].getBoundingClientRect().height < b[20].getBoundingClientRect().height*0.6;})()"))
