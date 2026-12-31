@@ -1149,7 +1149,7 @@ async def main():
             check('Croatia: Wikipedia link is hr.wikipedia.org', 'hr.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
             check('Croatia: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
             check('Croatia: name-day block matches the data (table present)', await pg.evaluate("!!ndTable() && Object.keys(ndTable().fixed).length>300"))
-            check('packed country data: all packs unpack lazily and carry their own country code (GitHub 100 MB limit)', await pg.evaluate("PACK_AVAIL.length>=47 && PACK_AVAIL.every(k=>PACK_DATA[k] && PACK_DATA[k].code===k)"))
+            check('packed country data: all packs unpack lazily and carry their own country code (GitHub 100 MB limit)', await pg.evaluate("PACK_AVAIL.length>=48 && PACK_AVAIL.every(k=>PACK_DATA[k] && PACK_DATA[k].code===k)"))
             check('packed country data: file stays under the GitHub limit', os.path.getsize(os.path.join(ROOT, 'index.html')) < 95 * 1024 * 1024)
             check('no errors in Croatia pack', not pg.errs, pg.errs); await b.close()
             # 63b. Montenegro pack: 25 regions, 3839 places, 60 holiday entries, 50 languages, national Wikipedia
@@ -1237,7 +1237,7 @@ async def main():
             def droid(extra=''):   # a fake Android bridge: reads the packs over HTTP like the real one reads its files; "have" = packs that are on the device
                 return """(function(){ var have = JSON.parse(localStorage.getItem('__have')||'["ES"]'), calls = {raw:0, fetch:0, ok:0};
                   window.__calls = calls; function rd(u){ var x = new XMLHttpRequest(); x.open('GET', u, false); x.send(); return x.status === 200 ? x.responseText : ''; }
-                  window.AndroidBridge = { appName: function(){ return 'Super Calendar Español'; }, defaultCountry: function(){ return window.__noDefault ? '' : 'ES'; }, hasPack: function(c){ return have.indexOf(c) >= 0; },
+                  window.AndroidBridge = { appName: function(){ return 'Super Calendar Español'; }, defaultCountry: function(){ return window.__dc || 'ES'; }, hasPack: function(c){ return have.indexOf(c) >= 0; },
                     packRaw: function(c){ calls.raw++; return have.indexOf(c) >= 0 ? rd('/packs/' + c + '.pk') : ''; },
                     fetchPack: function(c){ calls.fetch++; setTimeout(function(){ if(window.__failFetch){ window.onPackFetched(c, false); return; } have.push(c); localStorage.setItem('__have', JSON.stringify(have)); window.onPackFetched(c, true); }, 150); },
                     contentOk: function(){ calls.ok++; }, contentPage: function(){ return window.__swapHtml ? rd('/index.html').replace('<head>', '<head><script>window.__SWAPPED=1<\\/script>') : ''; },
@@ -1250,6 +1250,11 @@ async def main():
             b, pg = await new_page(p, {'__country': '', '__lang': 'en'}, droid())
             check('country app: starts with its own country without asking (no country picker)', await pg.evaluate("ctryCur()==='ES' && prefs.__countryAsked===true && !document.getElementById('countryPick')"), await pg.evaluate("JSON.stringify([prefs.__country, !!document.getElementById('countryPick')])"))
             await b.close()
+            # a country app of another country: its own pack is inside the APK (the bridge has it), the page starts with that country without asking
+            b, pg = await new_page(p, {'__country': '', '__lang': 'en'}, droid("window.__dc = 'AT'; localStorage.setItem('__have', JSON.stringify(['ES','AT']));"))
+            await pg.wait_for_timeout(2500)
+            check('country app for Austria: starts with the Austrian data from its bundled pack, no question about the country', await pg.evaluate("ctryCur()==='AT' && !!PACK && PACK.code==='AT' && PACK.states.length===9 && !document.getElementById('countryPick')"), await pg.evaluate("JSON.stringify([ctryCur(), !!PACK, !!document.getElementById('countryPick')])"))
+            check('no errors in the Austrian country app', not pg.errs, pg.errs); await b.close()
             b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'}, droid())
             check('countries whose pack is not on the device are still offered (known list)', await pg.evaluate("ctryHasData('FR') && !packLocal('FR') && ctryHasData('US')"))
             await pg.evaluate("ctrySave('FR')"); await pg.wait_for_timeout(2500)
@@ -1288,7 +1293,7 @@ async def main():
             pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.on('request', lambda r: reqs.append(r.url))
             await pg.add_init_script("localStorage.setItem('festivosPrefs'," + json.dumps(json.dumps({'__country': 'FR', '__lang': 'en', '__placeAsked': True, '__countryAsked': True})) + ")")
             await pg.goto('http://localhost:%d/full.html' % PORT); await pg.wait_for_timeout(2500)
-            check('assembled single-file page: France data works with every pack inline', await pg.evaluate("!!PACK && PACK.code==='FR' && Object.keys(PACK_ZIP).length>=47"))
+            check('assembled single-file page: France data works with every pack inline', await pg.evaluate("!!PACK && PACK.code==='FR' && Object.keys(PACK_ZIP).length>=48"))
             check('assembled single-file page: no pack file was requested', not any('/packs/' in u for u in reqs), [u for u in reqs if '/packs/' in u][:3])
             check('no errors in the assembled page', not pg.errs, pg.errs); await b.close()
             os.remove(os.path.join(ROOT, 'full.html'))
