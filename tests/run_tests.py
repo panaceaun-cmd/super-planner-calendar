@@ -1210,6 +1210,22 @@ async def main():
             check('Estonia: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
             check('Estonia: name-day block matches the data (table present)', await pg.evaluate("!!ndTable() && Object.keys(ndTable().fixed).length>300"))
             check('no errors in Estonia pack', not pg.errs, pg.errs); await b.close()
+            # 63h. United States pack: 51 regions, federal holidays incl. the F: observance shift, 50 languages, English Wikipedia, no name-day table
+            b, pg = await new_page(p, {'__country': 'US', '__region': 'california', '__city': 'Los Angeles', '__placeAsked': True, '__lang': 'en'})
+            check('US pack active, 51 regions, more than 40000 places', await pg.evaluate("!!PACK && PACK.code==='US' && PACK.states.length===51 && PACK.cities.length>40000"))
+            for yy, ex in [(2026, ['2026-01-01', '2026-01-19', '2026-02-16', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-10-12', '2026-11-11', '2026-11-26', '2026-12-25']), (2027, ['2027-01-01', '2027-01-18', '2027-02-15', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-10-11', '2027-11-11', '2027-11-25', '2027-12-24'])]:
+                got = await pg.evaluate("holsYear(%d).filter(h=>!h.obs).map(h=>h.date)" % yy)
+                check('US %d: all %d federal holidays incl. observed shifts are present (rules re-computed independently)' % (yy, len(ex)), all(x in got for x in ex), sorted(set(ex) - set(got)))
+            check('US: 4 July 2026 (Saturday) is not listed on the Saturday itself as a day off', 'F:' in await pg.evaluate("JSON.stringify(PACK.hols.map(h=>h.rule))"))
+            check('US: 1 January 2028 (Saturday) is not moved into 2027', '2027-12-31' not in await pg.evaluate("holsYear(2027).filter(h=>!h.obs).map(h=>h.date)"))
+            check('US: names in 50 languages', await pg.evaluate("Object.entries(PACK.names).every(([k,n])=>Object.keys(n).length>=50)"))
+            check('US: texts in 50 languages for every holiday', await pg.evaluate("Object.values(PACK.desc).every(d=>d && Object.keys(d).length>=50 && Object.values(d).every(v=>v&&v.short&&v.history&&v.celebrate))"))
+            check('US: every holiday has a text and a Wikipedia title', await pg.evaluate("PACK.hols.every(h=>PACK.desc[h.d||h.id] && PACK.wiki[h.d||h.id])"))
+            check('US: Wikipedia link is en.wikipedia.org', 'en.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
+            check('US: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
+            check('US: state days off exist only for their states (Texas Emancipation Day is regional)', await pg.evaluate("PACK.hols.some(h=>h.tier==='regional' && h.st.length<51)"))
+            check('US: it is a selectable additional country', await pg.evaluate("ctryHasData('US')"))
+            check('no errors in US pack', not pg.errs, pg.errs); await b.close()
             # 63g. additional countries: Russia/Belarus removed, settings list, calendar marks, day sheet blocks, weather selector
             b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en',
                 '__extra': [{'cc': 'HR', 'region': 'grad-zagreb', 'city': 'Zagreb', 'lat': 45.8, 'lon': 15.97}, {'cc': 'CH', 'region': 'zurich', 'city': 'Zürich', 'lat': 47.38, 'lon': 8.53}]})

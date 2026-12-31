@@ -487,3 +487,11 @@ GitHub rejects files over 100 MB and index.html reached 109 MB, so every `PACK_D
 - Weather: `WX_OVR` (the chosen additional country) overrides `wxPlaceKey/wxPlace/wxPlaceLabel/wxGeoNow`; the legend under "Weather forecast" reads "Country, City"; new button `#wxXBtn` "Additional countries" (shown while weather is on and extras exist) lists the main country and the extras; the choice is remembered in `prefs.__wxSel`.
 - UI texts: `XC_I18N` (14 keys x 50 languages, AI translation, no native review).
 - Untested on real devices: the hidden copy loads `file:///android_asset/index.html#sat=...` on Android and the app page in Windows (Tauri); browser tests pass.
+
+## Countries batch (part 9): United States
+- Pack `PACK_ZIP.US` (compressed like the others): 50 states + District of Columbia (slugs in `ctry2/regions.py`), ~48.7k places from Who's On First (localities with population or current flag; coordinates drive the weather), 190 holiday entries (32 national incl. 11 federal, 158 state/local), texts in 50 languages (AI translation, no native review), `nativeLang` en, Wikipedia host en.wikipedia.org.
+- New rule `F:MM-DD` in `ruleDate`: fixed date with the federal observance (Saturday -> Friday before, Sunday -> Monday after; 1 January is never moved into the previous year). Floating days use `N:` rules.
+- State days off `regional` obs=false; observances obs=true; national entries have an optional `exclude` list in the source (states where the same day is a separate state entry).
+- No name-day table (the US has no tradition) – the name-day block is simply absent.
+- Not included: territories (PR, GU, VI, AS, MP), even-year-only Election Days, lunar-calendar holidays, city holidays that could not be verified. 83 Wikipedia links are `Special:Search/...` (article title not confirmed because en.wikipedia.org could not be queried from the build environment).
+- Test section 63h in `tests/run_tests.py`.
