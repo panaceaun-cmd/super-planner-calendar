@@ -7,7 +7,9 @@ on:
   push:
     branches: [ main ]
     paths:
-      - 'app/src/main/assets/index.html'
+      - 'app/src/main/assets/app.html'
+      - 'app/src/full/assets/packs/**'
+      - 'tools/**'
       - 'tests/**'
       - '.github/workflows/tests.yml'
 

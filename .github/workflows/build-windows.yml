@@ -13,7 +13,9 @@ on:
     branches: [ main ]
     paths:
       - 'desktop/**'
-      - 'app/src/main/assets/index.html'
+      - 'app/src/main/assets/app.html'
+      - 'app/src/full/assets/packs/**'
+      - 'tools/**'
       - '.github/workflows/build-windows.yml'
 
 permissions:
@@ -67,9 +69,12 @@ jobs:
                   shutil.copyfile(s, d)
                   print('copied', src, '->', d)
 
+      # the Windows app is one program with all countries: the page is assembled with every country pack inside
       - name: Put the app page into the Windows app
-        shell: pwsh
-        run: Copy-Item app/src/main/assets/index.html desktop/app/index.html
+        shell: python
+        run: |
+          import subprocess, sys
+          subprocess.check_call([sys.executable, 'tools/assemble_full.py', 'app/src/main/assets/app.html', 'app/src/full/assets/packs', 'desktop/app/index.html'])
 
       - uses: Swatinem/rust-cache@v2
         with:

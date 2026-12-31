@@ -36,3 +36,17 @@ Opcional: se muestran desde tu agenda, sin salir de tu teléfono, con la edad qu
 🧩 Widget con el próximo festivo, tema oscuro automático, fondo personalizable y copia de seguridad diaria en la carpeta Descargas.
 
 ✕ Aviso de posible supermercado cerrado en domingos y festivos.
+
+---
+
+# Super Calendar Español (com.supercalendar.espanol)
+
+## Nombre de la app (máx. 30 caracteres)
+Super Calendar Español
+
+## Descripción breve (máx. 80 caracteres)
+Festivos de España por comunidad y ciudad, puentes y recordatorios. Sin anuncios
+
+## Descripción completa
+(Mismo texto que el de arriba: festivos nacionales, autonómicos y locales de España con su historia, puentes, recordatorios, widget, cumpleaños, 50 idiomas. Describe solo España; no hace falta mencionar otros países en la ficha.)
+Ficha propia: capturas y texto de este app centrados en España (otro texto e imágenes que el resto de apps).

@@ -4,7 +4,14 @@ Exit code 1 when any check fails (the GitHub workflow "Tests" uses it)."""
 import asyncio, json, os, re, subprocess, sys, time, urllib.request
 from playwright.async_api import async_playwright
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src', 'main', 'assets')
+_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'src')
+# what the Android app sees: the page (src/main) and the country packs (src/full), served as one folder
+import tempfile
+ROOT = tempfile.mkdtemp(prefix='spc_assets_')
+os.symlink(os.path.abspath(os.path.join(_SRC, 'main', 'assets', 'app.html')), os.path.join(ROOT, 'index.html'))      # the page
+os.symlink(os.path.abspath(os.path.join(_SRC, 'main', 'assets', 'app.html')), os.path.join(ROOT, 'app.html'))
+os.symlink(os.path.abspath(os.path.join(_SRC, 'main', 'assets', 'index.html')), os.path.join(ROOT, 'stub.html'))    # the Android start page
+os.symlink(os.path.abspath(os.path.join(_SRC, 'full', 'assets', 'packs')), os.path.join(ROOT, 'packs'))
 PORT = 8799
 FAILS = []
 
@@ -356,7 +363,7 @@ async def main():
             check('Germany Wittichenau (Saxony): Corpus Christi 4 Jun 2026 is a day off', await pg.evaluate("holsOn('2026-06-04').some(x=>!x.obs)"))
             await b.close()
             # 20. timer pop-up (Android source): a timer ("tmr_") opens the same full-screen window as an alarm, with the word "Timer" on top
-            kt = os.path.join(ROOT, '..', 'java', 'com', 'festivosespana', 'app')
+            kt = os.path.join(_SRC, 'main', 'java', 'com', 'festivosespana', 'app')
             ring = open(os.path.join(kt, 'AlarmRingActivity.kt'), encoding='utf-8').read(); rcv = open(os.path.join(kt, 'ReminderReceiver.kt'), encoding='utf-8').read()
             b, pg = await new_page(p); clk = await pg.evaluate('JSON.parse(JSON.stringify(CLK_I18N))'); await b.close()
             tmap = dict(re.findall(r'"([a-z]{2})" -> "([^"]*)"', ring.split('fun timerLabel')[1].split('}')[0])); tmap['en'] = re.search(r'else -> "([^"]*)"', ring).group(1)
@@ -451,8 +458,8 @@ async def main():
             check('Greece Athens: no Dodecanese day, no Saint Demetrius day off', await pg.evaluate("!holsOn('2026-03-07').length && !holsOn('2026-10-26').some(x=>!x.obs)"))
             await b.close()
             # 25. An ignored reminder rings again like an alarm (default 100 times every 10 minutes); the sources are read
-            rs_kt = open(os.path.join(ROOT, '..', 'java', 'com', 'festivosespana', 'app', 'ReminderSound.kt'), encoding='utf-8').read()
-            win_b = open(os.path.join(ROOT, '..', '..', '..', '..', 'desktop', 'windows-app.bundle'), encoding='utf-8').read()
+            rs_kt = open(os.path.join(_SRC, 'main', 'java', 'com', 'festivosespana', 'app', 'ReminderSound.kt'), encoding='utf-8').read()
+            win_b = open(os.path.join(_SRC, '..', '..', 'desktop', 'windows-app.bundle'), encoding='utf-8').read()
             check('Android: default repeat of a reminder 100 x 10 min', 'DEF_REP = 100' in rs_kt and 'DEF_GAP = 10' in rs_kt and 'getInt("rep", DEF_REP)' in rs_kt)
             check('Windows: default repeat 100 x 10 min and the cross of the pop-up stops it', "rep: 100, gap: 10, fade: 0, builtin: ''" in win_b and "setItem('__win_rep', '[]')" in win_b)
             check('page: settings melody default repeats 100 x 10 min', 'rep:100, gap:10, fade:0, builtin' in open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read())
@@ -1142,7 +1149,7 @@ async def main():
             check('Croatia: Wikipedia link is hr.wikipedia.org', 'hr.wikipedia.org/wiki/' in await pg.evaluate("wikiLinkHtml(holsYear(2026).find(h=>!h.obs))"))
             check('Croatia: every place has coordinates and is in CITY_GEO', await pg.evaluate("PACK.cities.every(c=>c[2]!=null && CITY_GEO[c[0]])"))
             check('Croatia: name-day block matches the data (table present)', await pg.evaluate("!!ndTable() && Object.keys(ndTable().fixed).length>300"))
-            check('packed country data: all packs unpack lazily and carry their own country code (GitHub 100 MB limit)', await pg.evaluate("Object.keys(PACK_ZIP).length>=46 && Object.keys(PACK_ZIP).every(k=>PACK_DATA[k] && PACK_DATA[k].code===k)"))
+            check('packed country data: all packs unpack lazily and carry their own country code (GitHub 100 MB limit)', await pg.evaluate("PACK_AVAIL.length>=47 && PACK_AVAIL.every(k=>PACK_DATA[k] && PACK_DATA[k].code===k)"))
             check('packed country data: file stays under the GitHub limit', os.path.getsize(os.path.join(ROOT, 'index.html')) < 95 * 1024 * 1024)
             check('no errors in Croatia pack', not pg.errs, pg.errs); await b.close()
             # 63b. Montenegro pack: 25 regions, 3839 places, 60 holiday entries, 50 languages, national Wikipedia
@@ -1226,6 +1233,65 @@ async def main():
             check('US: state days off exist only for their states (Texas Emancipation Day is regional)', await pg.evaluate("PACK.hols.some(h=>h.tier==='regional' && h.st.length<51)"))
             check('US: it is a selectable additional country', await pg.evaluate("ctryHasData('US')"))
             check('no errors in US pack', not pg.errs, pg.errs); await b.close()
+            # 64. shared content: country packs in separate files, native bridge (packRaw / hasPack / fetchPack), page replaced by a newer downloaded copy, name/title of the app
+            def droid(extra=''):   # a fake Android bridge: reads the packs over HTTP like the real one reads its files; "have" = packs that are on the device
+                return """(function(){ var have = JSON.parse(localStorage.getItem('__have')||'["ES"]'), calls = {raw:0, fetch:0, ok:0};
+                  window.__calls = calls; function rd(u){ var x = new XMLHttpRequest(); x.open('GET', u, false); x.send(); return x.status === 200 ? x.responseText : ''; }
+                  window.AndroidBridge = { appName: function(){ return 'Super Calendar Español'; }, defaultCountry: function(){ return window.__noDefault ? '' : 'ES'; }, hasPack: function(c){ return have.indexOf(c) >= 0; },
+                    packRaw: function(c){ calls.raw++; return have.indexOf(c) >= 0 ? rd('/packs/' + c + '.pk') : ''; },
+                    fetchPack: function(c){ calls.fetch++; setTimeout(function(){ if(window.__failFetch){ window.onPackFetched(c, false); return; } have.push(c); localStorage.setItem('__have', JSON.stringify(have)); window.onPackFetched(c, true); }, 150); },
+                    contentOk: function(){ calls.ok++; }, contentPage: function(){ return window.__swapHtml ? rd('/index.html').replace('<head>', '<head><script>window.__SWAPPED=1<\\/script>') : ''; },
+                    hasNativeBridge: function(){ return true; }, canSelfUpdate: function(){ return false; } };
+                  """ + extra + """})();"""
+            b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'}, droid())
+            check('app name from the native side is shown in the header and the page title', await pg.evaluate("document.getElementById('appName').textContent==='Super Calendar Español' && document.title==='Super Calendar Español'"))
+            check('Spain app: the Spanish data is inside the page, no pack was read for Spain', await pg.evaluate("window.__calls.raw===0 && !PACK"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': '', '__lang': 'en'}, droid())
+            check('country app: starts with its own country without asking (no country picker)', await pg.evaluate("ctryCur()==='ES' && prefs.__countryAsked===true && !document.getElementById('countryPick')"), await pg.evaluate("JSON.stringify([prefs.__country, !!document.getElementById('countryPick')])"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'}, droid())
+            check('countries whose pack is not on the device are still offered (known list)', await pg.evaluate("ctryHasData('FR') && !packLocal('FR') && ctryHasData('US')"))
+            await pg.evaluate("ctrySave('FR')"); await pg.wait_for_timeout(2500)
+            check('choosing a country that is not on the device downloads its pack first, then switches to it', await pg.evaluate("JSON.parse(localStorage.getItem('__have')).includes('FR') && !!PACK && PACK.code==='FR' && ctryCur()==='FR'"), await pg.evaluate("JSON.stringify([window.__calls, ctryCur()])"))
+            check('no errors after the pack download and reload', not pg.errs, pg.errs); await b.close()
+            b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'}, droid("window.__failFetch = true;"))
+            await pg.evaluate("ctrySave('IT')"); await pg.wait_for_timeout(1200)
+            check('a failed download keeps the current country and tells the user', await pg.evaluate("ctryCur()==='ES' && !PACK && /Italy|Italia/i.test(document.body.innerText)"), await pg.evaluate("JSON.stringify([ctryCur(), document.body.innerText.slice(-300)])"))
+            await b.close()
+            b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en',
+                '__extra': [{'cc': 'HR', 'region': 'grad-zagreb', 'city': 'Zagreb', 'lat': 45.8, 'lon': 15.97}]}, droid("localStorage.setItem('__have', JSON.stringify(['ES','HR']));"))
+            await pg.wait_for_timeout(6000)
+            n = await pg.evaluate("xcIndex('HR').then(a=>a.length).catch(e=>-1)")
+            check('additional country: the hidden copy (no bridge of its own) reads the pack through the page that started it', n > 1000, n)
+            check('an additional country works with the bridge (list has the entry, no page errors)', await pg.evaluate("xcList().length===1") and not pg.errs, pg.errs); await b.close()
+            # the start page of the Android app writes the page that the native side hands over (a newer downloaded copy) into itself
+            b = await p.chromium.launch(); OPEN.append(b); pg = await b.new_page(viewport={'width': 400, 'height': 820}); pg.errs = []
+            pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+            await pg.add_init_script("localStorage.setItem('festivosPrefs'," + json.dumps(json.dumps({'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'})) + ")")
+            await pg.add_init_script(droid("window.__swapHtml = true;").replace("window.__swapHtml ? rd('/index.html')", "window.__swapHtml ? rd('/app.html')"))
+            await pg.goto('http://localhost:%d/stub.html' % PORT); await pg.wait_for_timeout(2500)
+            check('start page: the page handed over by the native side runs once (newer copy), the app starts', await pg.evaluate("window.__SWAPPED===1 && typeof ctrySave==='function' && document.getElementById('appName').textContent==='Super Calendar Español'"), await pg.evaluate("JSON.stringify([window.__SWAPPED, typeof ctrySave, window.__pageErr])"))
+            await pg.wait_for_timeout(5000)
+            check('the page reports a clean start (contentOk) after 5 s, so the downloaded page stays', await pg.evaluate("window.__calls.ok===1"), await pg.evaluate("JSON.stringify([window.__calls, window.__pageErr])"))
+            check('no errors with the handed-over page', not pg.errs, pg.errs); await b.close()
+            # without a bridge the start page falls back to app.html next to it
+            b = await p.chromium.launch(); OPEN.append(b); pg = await b.new_page(viewport={'width': 400, 'height': 820}); pg.errs = []
+            pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+            await pg.add_init_script("localStorage.setItem('festivosPrefs'," + json.dumps(json.dumps({'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'})) + ")")
+            await pg.goto('http://localhost:%d/stub.html' % PORT); await pg.wait_for_timeout(2500)
+            check('start page without native content falls back to app.html', await pg.evaluate("typeof ctrySave==='function' && location.pathname.endsWith('app.html')"))
+            await b.close()
+            # the self-contained copy for Windows: every pack inline, nothing is requested from packs/
+            subprocess.check_call([sys.executable, os.path.join(_SRC, '..', '..', 'tools', 'assemble_full.py'), os.path.join(_SRC, 'main', 'assets', 'app.html'), os.path.join(_SRC, 'full', 'assets', 'packs'), os.path.join(ROOT, 'full.html')], stdout=subprocess.DEVNULL)
+            b = await p.chromium.launch(); OPEN.append(b); pg = await b.new_page(viewport={'width': 400, 'height': 820}); pg.errs = []; reqs = []
+            pg.on('pageerror', lambda e: pg.errs.append(str(e))); pg.on('request', lambda r: reqs.append(r.url))
+            await pg.add_init_script("localStorage.setItem('festivosPrefs'," + json.dumps(json.dumps({'__country': 'FR', '__lang': 'en', '__placeAsked': True, '__countryAsked': True})) + ")")
+            await pg.goto('http://localhost:%d/full.html' % PORT); await pg.wait_for_timeout(2500)
+            check('assembled single-file page: France data works with every pack inline', await pg.evaluate("!!PACK && PACK.code==='FR' && Object.keys(PACK_ZIP).length>=47"))
+            check('assembled single-file page: no pack file was requested', not any('/packs/' in u for u in reqs), [u for u in reqs if '/packs/' in u][:3])
+            check('no errors in the assembled page', not pg.errs, pg.errs); await b.close()
+            os.remove(os.path.join(ROOT, 'full.html'))
             # 63g. additional countries: Russia/Belarus removed, settings list, calendar marks, day sheet blocks, weather selector
             b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en',
                 '__extra': [{'cc': 'HR', 'region': 'grad-zagreb', 'city': 'Zagreb', 'lat': 45.8, 'lon': 15.97}, {'cc': 'CH', 'region': 'zurich', 'city': 'Zürich', 'lat': 47.38, 'lon': 8.53}]})

@@ -451,6 +451,7 @@ class MainActivity : AppCompatActivity() {
         // Carga el HTML empaquetado dentro del propio APK: sin dominio, sin internet.
         webView.loadUrl("file:///android_asset/index.html")
 
+        ContentStore.checkAsync(this)      // newer page / data of the shared content, used from the next start
         requestStartupPermissions()
         handleOpenIntent(intent)
     }
@@ -858,6 +859,39 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun pickSoundFile() { activity.runOnUiThread { activity.soundFileLauncher.launch(arrayOf("audio/*")) } }
 
+        // ---- shared content (page + country packs), see ContentStore ----
+        @JavascriptInterface
+        fun appName(): String = try { activity.getString(R.string.app_name) } catch (e: Exception) { "" }
+
+        // country of a country app ("ES" for Super Calendar Español); empty in the all-in-one app, which asks the user
+        @JavascriptInterface
+        fun defaultCountry(): String = try { activity.getString(R.string.default_country) } catch (e: Exception) { "" }
+
+        @JavascriptInterface
+        fun contentPage(): String = try { ContentStore.page(activity) } catch (e: Exception) { "" }
+
+        @JavascriptInterface
+        fun contentOk() { try { ContentStore.pageOk(activity) } catch (e: Exception) {} }
+
+        @JavascriptInterface
+        fun packRaw(cc: String): String = try { ContentStore.packText(activity, cc) } catch (e: Exception) { "" }
+
+        @JavascriptInterface
+        fun hasPack(cc: String): Boolean = try { ContentStore.hasPack(activity, cc) } catch (e: Exception) { false }
+
+        @JavascriptInterface
+        fun fetchPack(cc: String) {
+            ContentStore.fetchPack(activity, cc) { ok ->
+                activity.runOnUiThread {
+                    if (this@MainActivity::webView.isInitialized) activity.webView.evaluateJavascript("if(window.onPackFetched) window.onPackFetched(${org.json.JSONObject.quote(cc)}, ${ok})", null)
+                }
+            }
+        }
+
+        // looks for newer page/packs now (the in-app "update" button may call it)
+        @JavascriptInterface
+        fun contentCheck() { ContentStore.checkAsync(activity, true) }
+
         @JavascriptInterface
         fun appVersion(): String = try { activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
 
@@ -880,7 +914,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun canSelfUpdate(): Boolean = try {
             (activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions ?: emptyArray())
-                .contains(Manifest.permission.REQUEST_INSTALL_PACKAGES)
+                .contains(Manifest.permission.REQUEST_INSTALL_PACKAGES) && activity.packageName == "com.superplanner.calendar"   // the APK updater only knows the "full" app
         } catch (e: Exception) { false }
 
         @JavascriptInterface

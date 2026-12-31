@@ -77,3 +77,6 @@ descripción breve y descripción completa.
 Settings -> "Sync": "Create sync file" makes a small JSON file (reminders, plans, birthdays) and opens the share sheet
 (Android: FileProvider, see `MainActivity.shareSyncFile`; iPhone: Web Share; Windows/browser: download). "Load sync file" merges
 a file from the other device (Android: `MainActivity.syncFileLauncher`). The same data can be copied as a text code.
+
+## Several country apps from one code base
+See the last section of HANDOFF.md: page `app.html` + country packs `packs/XX.pk`, variants `full` and `es` in `app/build.gradle.kts`, updates without Google Play through `ContentStore.kt`.

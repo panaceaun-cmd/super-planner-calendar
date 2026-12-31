@@ -23,13 +23,22 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.superplanner.calendar"
         minSdk = 26
         targetSdk = 36
         // GitHub Actions: every build gets a higher versionCode, so Google Play accepts each new .aab
         val runNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = if (runNumber != null) runNumber + 1 else 1
         versionName = if (runNumber != null) "1.$runNumber" else "1.0"
+    }
+
+    // One code base, several apps: the page is the same everywhere (src/main/assets), a variant only changes the name, the icon,
+    // the package and which country data packs are inside the APK. Other packs are downloaded on demand (ContentStore).
+    flavorDimensions += "country"
+    productFlavors {
+        // everything inside (all packs): the test/development app "Super Planner Calendar"
+        create("full") { dimension = "country"; applicationId = "com.superplanner.calendar" }
+        // "Super Calendar Español": Spain only (name/icon/text in src/es), other countries are downloaded when chosen
+        create("es") { dimension = "country"; applicationId = "com.supercalendar.espanol" }
     }
 
     signingConfigs {

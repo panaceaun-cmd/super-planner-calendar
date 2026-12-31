@@ -9,6 +9,7 @@ on:
     branches: [ main ]
     paths:
       - 'app/**'
+      - 'tools/**'
       - 'gradle/**'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
@@ -39,11 +40,19 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      # test APK = the release code (R8) signed with the fixed test key, so it installs over the previous one
-      - name: Build test APK
+      # The shared content (page + country packs) is one numbered set: its manifest is also bundled into the APKs,
+      # so an installed app knows which revision it already has; the set itself is published for the apps to download.
+      - name: Prepare the shared content
+        run: python3 tools/make_content.py app/src/main/assets/app.html app/src/full/assets/packs content-out "$(date +%s)" app/src/main/assets/content.json
+
+      # test APKs = the release code (R8) signed with the fixed test key, so they install over the previous ones
+      #   full = "Super Planner Calendar" (all country data inside), es = "Super Calendar Español" (Spain inside, other countries downloaded)
+      - name: Build test APKs
         run: |
-          gradle assembleQa --stacktrace
-          cp app/build/outputs/apk/qa/app-qa.apk Super-Planner-Calendar-Android.apk
+          gradle assembleFullQa assembleEsQa --stacktrace
+          cp app/build/outputs/apk/full/qa/app-full-qa.apk Super-Planner-Calendar-Android.apk
+          cp app/build/outputs/apk/es/qa/app-es-qa.apk Super-Calendar-Espanol-Android.apk
+          ls -l *.apk
 
       - name: Decode keystore
         if: env.HAS_KEYSTORE == 'true'
@@ -57,8 +66,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle bundleRelease --stacktrace
-          cp app/build/outputs/bundle/release/app-release.aab Super-Planner-Calendar-Android-GooglePlay.aab
+          gradle bundleFullRelease bundleEsRelease --stacktrace
+          cp app/build/outputs/bundle/fullRelease/app-full-release.aab Super-Planner-Calendar-Android-GooglePlay.aab
+          cp app/build/outputs/bundle/esRelease/app-es-release.aab Super-Calendar-Espanol-GooglePlay.aab
 
       # a Release instead of an artifact: release files do not use the Actions storage quota
       - name: Publish to Release (android-latest)
@@ -66,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-latest --cleanup-tag --yes || true
-          gh release create android-latest Super-Planner-Calendar-Android.apk $( [ -f Super-Planner-Calendar-Android-GooglePlay.aab ] && echo Super-Planner-Calendar-Android-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
+          gh release create android-latest Super-Planner-Calendar-Android.apk Super-Calendar-Espanol-Android.apk $( [ -f Super-Planner-Calendar-Android-GooglePlay.aab ] && echo Super-Planner-Calendar-Android-GooglePlay.aab Super-Calendar-Espanol-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
             --title "Android (build ${{ github.run_number }})" \
             --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
 
@@ -80,3 +90,15 @@ jobs:
           gh release delete android-latest --repo panaceaun-cmd/super-planner-updates --cleanup-tag --yes || true
           gh release create android-latest Super-Planner-Calendar-Android.apk --repo panaceaun-cmd/super-planner-updates --prerelease \
             --title "Android (build ${{ github.run_number }})" --notes "Build #${{ github.run_number }}"
+
+      # the shared content for all country apps (public repository, read by the apps; the manifest goes last)
+      - name: Publish the shared content (content-latest)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          R=panaceaun-cmd/super-planner-updates
+          gh release view content-latest --repo $R >/dev/null 2>&1 || gh release create content-latest --repo $R --title "Shared content" --notes "Page and country data packs downloaded by the apps"
+          cd content-out
+          gh release upload content-latest app.html pack-*.pk --repo $R --clobber
+          gh release upload content-latest content.json --repo $R --clobber
