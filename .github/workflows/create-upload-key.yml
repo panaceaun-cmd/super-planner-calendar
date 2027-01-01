@@ -1,0 +1,34 @@
+name: 🔑 Create the Google Play upload key (one time)
+
+# Creates the upload keystore on the runner and stores it as the repository secrets
+# KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (used by build-aab.yml to sign the .aab files).
+# Needs the secret SECRETS_ADMIN_TOKEN: a fine-grained token of this repository with "Secrets: Read and write".
+# The key never appears in the log or in a downloadable file. Google Play App Signing keeps the real app-signing key,
+# so a lost upload key can be replaced through Play Console support.
+on:
+  workflow_dispatch:
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the keystore and store it as secrets
+        env:
+          GH_TOKEN: ${{ secrets.SECRETS_ADMIN_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$GH_TOKEN" ]; then echo "::error::The secret SECRETS_ADMIN_TOKEN is empty (see HANDOFF.md, Google Play)"; exit 1; fi
+          if gh secret list --repo "$GITHUB_REPOSITORY" | grep -q '^KEYSTORE_BASE64'; then
+            echo "::error::KEYSTORE_BASE64 already exists: the upload key is created only once. Delete the four KEYSTORE/KEY secrets first if you really want a new one."; exit 1
+          fi
+          PW=$(openssl rand -hex 16)
+          echo "::add-mask::$PW"
+          keytool -genkeypair -keystore up.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10950 \
+            -storepass "$PW" -keypass "$PW" -dname "CN=Super Calendar, O=Panacea Universal, C=ES" 2>/dev/null
+          base64 -w0 up.keystore | gh secret set KEYSTORE_BASE64 --repo "$GITHUB_REPOSITORY"
+          printf '%s' "$PW" | gh secret set KEYSTORE_PASSWORD --repo "$GITHUB_REPOSITORY"
+          printf '%s' "$PW" | gh secret set KEY_PASSWORD --repo "$GITHUB_REPOSITORY"
+          printf '%s' "upload" | gh secret set KEY_ALIAS --repo "$GITHUB_REPOSITORY"
+          echo "Upload key created. Certificate fingerprints (public):"
+          keytool -list -v -keystore up.keystore -alias upload -storepass "$PW" 2>/dev/null | grep -E "SHA1|SHA256"
+          rm -f up.keystore

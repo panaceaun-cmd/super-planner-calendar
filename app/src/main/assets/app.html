@@ -11944,6 +11944,25 @@ function xcWxChoose(){
   o.querySelector('#xcCancel').onclick = calDlgClose;
   o.querySelectorAll('.xc-res button').forEach(b=> b.onclick = ()=>{ calDlgClose(); xcWxApply(b.dataset.c); });
 }
+// country apps: the header title is a picture with gold lettering, so the name of the app is drawn the same way (gold letters, dark edge, warm glow)
+function brandTitlePaint(name){
+  try{
+    const h = document.querySelector('header h1'); if(!h) return;
+    const W = 1440, H = 206, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const fam = '"Georgia","Times New Roman","Noto Serif",serif';
+    let fs = 150; g.font = '900 ' + fs + 'px ' + fam;
+    const w = g.measureText(name).width; if(w > W - 90) fs = Math.floor(fs * (W - 90) / w);
+    g.font = '900 ' + fs + 'px ' + fam;
+    const x = W / 2, y = H / 2 - 8;
+    g.shadowColor = 'rgba(255,90,0,.6)'; g.shadowBlur = 24; g.lineWidth = 16; g.strokeStyle = '#4a1d00'; g.strokeText(name, x, y + 9);
+    g.shadowBlur = 0; g.lineWidth = 9; g.strokeStyle = '#7a3300'; g.strokeText(name, x, y);
+    const gr = g.createLinearGradient(0, y - fs / 2, 0, y + fs / 2);
+    gr.addColorStop(0, '#fffbc2'); gr.addColorStop(.35, '#ffd21a'); gr.addColorStop(.62, '#e38b00'); gr.addColorStop(1, '#ffc62e');
+    g.fillStyle = gr; g.fillText(name, x, y);
+    h.style.setProperty('background-image', 'url(' + c.toDataURL('image/png') + ')', 'important');
+  }catch(e){}
+}
 function xcWxApply(cc){
   WX_OVR = cc ? xcFind(cc) : null; prefs.__wxSel = cc || ''; savePrefs();
   if(window.wxLegendPaint) window.wxLegendPaint(); try{ renderCalendar(); }catch(e){} wxFetch(0);
@@ -18690,7 +18709,7 @@ checkSectionReminders();
 })();
 if(window.__SAT){ try{ document.documentElement.classList.add('sat'); parent.postMessage({sat:'ready'}, '*'); }catch(e){} }
 else try{
-  const _n = window.__APPNAME; if(_n){ const e = document.getElementById('appName'); if(e) e.textContent = _n; document.title = _n; }
+  const _n = window.__APPNAME; if(_n){ const e = document.getElementById('appName'); if(e) e.textContent = _n; document.title = _n; if(_n !== 'Super Planner Calendar') brandTitlePaint(_n); }
   if(window.AndroidBridge && AndroidBridge.contentOk) setTimeout(()=>{ if(!window.__pageErr) AndroidBridge.contentOk(); }, 5000);   // a start without script errors: the downloaded page may stay
   const _c = prefs.__country;
   if(_c && _c !== 'ES' && !PACK && ctryHasData(_c) && !packLocal(_c)) packEnsure(_c, ok=>{ if(ok) location.reload(); else showToast(t('pk_fail', {c: ctryName(_c)})); });   // the saved country's data was removed from the device

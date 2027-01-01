@@ -1245,6 +1245,12 @@ async def main():
                   """ + extra + """})();"""
             b, pg = await new_page(p, {'__country': 'ES', '__region': 'valencia', '__city': 'Burriana', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'}, droid())
             check('app name from the native side is shown in the header and the page title', await pg.evaluate("document.getElementById('appName').textContent==='Super Calendar Español' && document.title==='Super Calendar Español'"))
+            check('country app: the header picture is drawn with the name of the app (gold lettering) instead of the default picture', await pg.evaluate("""(async()=>{const h=document.querySelector('header h1'), bg=h.style.getPropertyValue('background-image');
+              if(!bg.includes('data:image/png')) return false;
+              const img=new Image(); img.src=bg.slice(5,-2); await img.decode();
+              const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d'); g.drawImage(img,0,0);
+              const d=g.getImageData(0,0,c.width,c.height).data; let gold=0; for(let i=0;i<d.length;i+=4) if(d[i+3]>200 && d[i]>200 && d[i+1]>150 && d[i+2]<120) gold++;
+              return img.width===1440 && img.height===206 && gold>3000;})()"""))
             check('Spain app: the Spanish data is inside the page, no pack was read for Spain', await pg.evaluate("window.__calls.raw===0 && !PACK"))
             await b.close()
             b, pg = await new_page(p, {'__country': '', '__lang': 'en'}, droid())
