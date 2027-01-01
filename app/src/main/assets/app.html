@@ -746,8 +746,14 @@ html.aero .ym-g > .yw:not(:nth-child(7n+6)):not(:nth-child(7n)){color:#000 !impo
 .xc-res button span{color:var(--muted);font-size:.8rem}.xc-res button.cur{border-color:var(--azul);font-weight:700}
 .xc-load,.xc-empty{color:var(--muted);font-size:.88rem}
 .xc-days{margin-top:18px}.xc-sec{margin-top:16px;padding-top:6px;border-top:2px solid var(--border)}#sheet .xc-h{margin:8px 0 4px;font-size:1.02rem;text-transform:none;color:var(--ink)}
-#wxXBtn{padding:6px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.85rem;font-weight:600}
-#wxXBtn[hidden]{display:none}
+#wxXRow[hidden]{display:none}
+#wxXBtn{flex:1 1 auto;width:100%;box-sizing:border-box;height:46px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border);background:var(--card);color:var(--ink);cursor:pointer;font-size:.95rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* day sheet: choose the country the weather is shown for */
+.ds-xc{width:100%;box-sizing:border-box;margin-bottom:10px}
+.ds-xc-list{margin:-4px 0 10px;display:flex;flex-direction:column;gap:6px}
+.ds-xc-list[hidden]{display:none}
+.ds-xc-list button{width:100%;box-sizing:border-box;text-align:start;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--ink);font-size:.9rem;cursor:pointer}
+.ds-xc-list button.cur{border-color:#1e88e5;font-weight:700}
 .extratog{display:flex; align-items:center; gap:8px; width:100%; margin-top:24px; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border); background:var(--card); color:var(--ink); font-weight:700; font-size:.95rem; cursor:pointer; text-align:start;}
 .extratog > span:first-child{flex:1; min-width:0;}
 .extratog .xbadge{font-size:.8rem; font-weight:700; color:var(--muted);}
@@ -1296,9 +1302,9 @@ html .cal-head{margin:1.5px 0 2.5px !important;}
     <div class="plrow wxrow">
       <input type="checkbox" id="wxShow">
       <button type="button" id="wxBtn"></button>
-      <button type="button" id="wxXBtn" hidden></button>
       <button type="button" id="allHolBtn"></button>
     </div>
+    <div class="plrow" id="wxXRow" hidden><button type="button" id="wxXBtn"></button></div>
     <p class="wx-legend" id="wxLegend" hidden></p>
     <div class="plrow calcrow">
       <input type="checkbox" id="calcShow">
@@ -11936,10 +11942,36 @@ function xcWxChoose(){
   const rows = [['', '🏠 ' + t('xc_wx_main') + ': ' + main]].concat(xcList().map(x=> [x.cc, ctryFlag(x.cc) + ' ' + xcLabel(x)]));
   const o = calDlg(`<h3>🌍 ${esc(t('xc_wx_btn'))}</h3><div class="xc-res">` + rows.map(r=>`<button type="button" data-c="${r[0]}" class="${(WX_OVR ? WX_OVR.cc : '') === r[0] ? 'cur' : ''}">${esc(r[1])}</button>`).join('') + `</div><div class="brow"><button type="button" id="xcCancel">${esc(t('cal_cancel'))}</button></div>`);
   o.querySelector('#xcCancel').onclick = calDlgClose;
-  o.querySelectorAll('.xc-res button').forEach(b=> b.onclick = ()=>{
-    calDlgClose(); WX_OVR = b.dataset.c ? xcFind(b.dataset.c) : null; prefs.__wxSel = b.dataset.c || ''; savePrefs();
-    if(window.wxLegendPaint) window.wxLegendPaint(); try{ renderCalendar(); }catch(e){} wxFetch(0);
-  });
+  o.querySelectorAll('.xc-res button').forEach(b=> b.onclick = ()=>{ calDlgClose(); xcWxApply(b.dataset.c); });
+}
+function xcWxApply(cc){
+  WX_OVR = cc ? xcFind(cc) : null; prefs.__wxSel = cc || ''; savePrefs();
+  if(window.wxLegendPaint) window.wxLegendPaint(); try{ renderCalendar(); }catch(e){} wxFetch(0);
+}
+// day sheet: the weather block with the button "Additional countries" (a drop-down list of the main country and all additional ones)
+function dsWxInner(iso){
+  if(!wxOn()) return '';
+  const list = xcList();
+  let h = wxLineHtml(iso);
+  if(!list.length) return h;
+  if(!h){
+    const failed = WX.failPk === wxPlaceKey() && Date.now() - (WX.fail || 0) < WX_MIN;
+    h = '<p class="wx-place">📍 ' + esc(wxPlaceLabel()) + '</p><p class="xc-load">' + esc(failed ? t('xc_fail') : t('xc_loading', {c: ctryName(WX_OVR ? WX_OVR.cc : ctryCur())})) + '</p>';
+  }
+  const cur = WX_OVR ? WX_OVR.cc : '';
+  const rows = [['', '🏠 ' + t('xc_wx_main') + ': ' + ctryName(ctryCur()) + ', ' + wxMainLabel()]].concat(list.map(x=> [x.cc, ctryFlag(x.cc) + ' ' + xcLabel(x)]));
+  return h + '<button type="button" class="del-btn ds-xc" id="dsXcBtn" style="border-color:var(--border);color:var(--ink);">🌍 ' + esc(t('xc_wx_btn')) + (window.__dsXcOpen ? ' ▴' : ' ▾') + '</button>'
+    + '<div class="ds-xc-list" id="dsXcList"' + (window.__dsXcOpen ? '' : ' hidden') + '>' + rows.map(r=> '<button type="button" data-c="' + r[0] + '" class="' + (cur === r[0] ? 'cur' : '') + '">' + esc(r[1]) + '</button>').join('') + '</div>';
+}
+function dsWxBind(){
+  const b = document.getElementById('dsXcBtn'); if(!b) return;
+  b.onclick = ()=>{ window.__dsXcOpen = !window.__dsXcOpen; dsWxRefresh(); };
+  document.querySelectorAll('#dsXcList button').forEach(x=> x.onclick = ()=>{ window.__dsXcOpen = false; xcWxApply(x.dataset.c); dsWxRefresh(); });
+}
+function dsWxRefresh(){
+  const el = document.getElementById('dsWx');
+  if(!el || !window.__DS_ISO || !document.getElementById('overlay').classList.contains('active')) return;
+  el.innerHTML = dsWxInner(window.__DS_ISO); dsWxBind();
 }
 if(!window.__SAT && prefs.__wxSel) WX_OVR = xcList().find(x=> x.cc === prefs.__wxSel) || null;
 function getPref(id){ return prefs[id] || {priority:2, r1:false, r2:false, r0:false}; }
@@ -12582,11 +12614,12 @@ async function wxFetch(maxAge){
     const keep = d && d.pk === pk && typeof d.water === 'number';
     WX.data = {pk, g, t: Date.now(), days, src: nr.src, water: keep ? d.water : undefined, wt: keep ? d.wt : 0};
     WX.fail = 0; wxSaveCache(); wxRepaint(); try{ wxRefreshOpen(); }catch(e){}
-  }catch(e){ WX.fail = Date.now(); WX.failPk = pk; /* offline or blocked: the cached forecast (if any) stays */ }
+  }catch(e){ WX.fail = Date.now(); WX.failPk = pk; /* offline or blocked: the cached forecast (if any) stays */ try{ dsWxRefresh(); }catch(_){} }
   WX.busy = false;
+  if(wxPlaceKey() !== pk){ wxFetch(0); return; }      // another place was chosen while this one was loading
   wxWaterRun(false); wxFarRun(false);
 }
-function wxRepaint(){ try{ renderCalendar(); }catch(e){} }
+function wxRepaint(){ try{ renderCalendar(); }catch(e){} try{ dsWxRefresh(); }catch(e){} }
 // days 11-15: the real GFS model forecast (NOAA, public domain), one grid point (0.25 deg), 3-hourly up to 16 days.
 // MET Norway (first ~10 days) stays the main source; GFS only fills the later dates.
 var WX_FAR = null, WX_FKEY = 'wxFar2';
@@ -12784,7 +12817,7 @@ function wxOpenDay(iso){
   const lg = document.getElementById('wxLegend');
   const paint = ()=>{
     cb.checked = wxOn(); btn.classList.toggle('on', wxOn());
-    const xb = document.getElementById('wxXBtn'); if(xb){ xb.hidden = !(wxOn() && xcList().length); xb.textContent = '🌍 ' + t('xc_wx_btn'); xb.onclick = xcWxChoose; }
+    const xb = document.getElementById('wxXBtn'); if(xb){ const xr = document.getElementById('wxXRow'); if(xr) xr.hidden = !(wxOn() && xcList().length); xb.textContent = '🌍 ' + t('xc_wx_btn'); xb.onclick = xcWxChoose; }
     lg.hidden = !wxOn(); lg.textContent = '📍 ' + (WX_OVR ? xcLabel(WX_OVR) : ctryName(ctryCur()) + ', ' + wxMainLabel()) + ' · ↗ ' + t('wx_day') + ' · ↘ ' + t('wx_night') + ' · ↙ 💨 ' + t('wx_wind') + ' · 💦 ' + t('wx_hum') + ' · 🧭 ' + t('wx_pres');
   };
   const set = v=>{ prefs.__wxShow = v; savePrefs(); paint(); renderCalendar(); wxFetch(0); };
@@ -17674,7 +17707,7 @@ function openDaySheet(iso){
   let dateStr = fdate(d,{weekday:'long', day:'numeric', month:'long', year:'numeric'});
   dateStr = ucFirst(dateStr);
   let html = `<button class="close" onclick="closeSheet()">✕</button>
-    <h2>${dateStr}</h2>${wxLineHtml(iso)}${xcList().length ? `<h4 class="xc-h xc-main">${ctryFlag(ctryCur())} ${esc(ctryName(ctryCur()))}, ${esc(prefs.__city || (prefs.__region ? regionName(prefs.__region) : ''))}</h4>` : ''}`;
+    <h2>${dateStr}</h2><div id="dsWx">${dsWxInner(iso)}</div>${xcList().length ? `<h4 class="xc-h xc-main">${ctryFlag(ctryCur())} ${esc(ctryName(ctryCur()))}, ${esc(prefs.__city || (prefs.__region ? regionName(prefs.__region) : ''))}</h4>` : ''}`;
 
   // shops notice: Mercadona closes on Sundays and on every holiday (national, regional, local)
   if(closed){
@@ -17743,6 +17776,7 @@ function openDaySheet(iso){
 
   const sheet = document.getElementById('sheet');
   sheet.innerHTML = html; sheet.scrollTop = 0;
+  window.__DS_ISO = iso; window.__dsXcOpen = false; dsWxBind();
   const addRem = ()=> openReminderForm(null, {
     id:'rem_'+Date.now(), title:'', note:'', date:iso, time:'09:00', recurrence:'none', advances:['d0'], type:'recordatorio'}, ()=>openDaySheet(iso));
   document.getElementById('dayAddRem').onclick = addRem;
