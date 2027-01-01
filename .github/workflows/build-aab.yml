@@ -82,6 +82,20 @@ jobs:
             --title "Android (build ${{ github.run_number }})" \
             --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
 
+      # a release cannot be created in a repository without any commit (HTTP 422 "Repository is empty"): make the first one
+      - name: First commit of the updates repository (only when it is empty)
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          R=panaceaun-cmd/super-planner-updates
+          if ! gh api "repos/$R/commits?per_page=1" >/dev/null 2>&1; then
+            echo "Public builds and shared content of Super Planner Calendar (read by the apps)." > /tmp/readme.txt
+            gh api -X PUT "repos/$R/contents/README.md" -f message="First commit" -f content="$(base64 -w0 /tmp/readme.txt)"
+            echo "first commit created"
+          else
+            echo "repository already has commits"
+          fi
+
       # copy for the app's updater: the main repository is private, so the app reads builds from a public repository (super-planner-updates)
       - name: Publish to public updates repository
         continue-on-error: true
