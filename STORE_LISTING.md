@@ -50,3 +50,17 @@ Festivos de España por comunidad y ciudad, puentes y recordatorios. Sin anuncio
 ## Descripción completa
 (Mismo texto que el de arriba: festivos nacionales, autonómicos y locales de España con su historia, puentes, recordatorios, widget, cumpleaños, 50 idiomas. Describe solo España; no hace falta mencionar otros países en la ficha.)
 Ficha propia: capturas y texto de este app centrados en España (otro texto e imágenes que el resto de apps).
+
+---
+
+# Super Calendar Deutschland (com.supercalendar.deutschland)
+
+## App-Name (max. 30 Zeichen)
+Super Calendar Deutschland
+
+## Kurzbeschreibung (max. 80 Zeichen)
+Feiertage in Deutschland nach Bundesland und Ort, Brückentage, Erinnerungen
+
+## Vollständige Beschreibung
+Alle Feiertage in Deutschland: bundesweit, in den 16 Bundesländern und regional, mit Geschichte und Bedeutung, für mehr als 12.000 Orte. Brückentage, Erinnerungen, Widget, Geburtstage, 50 Sprachen. Beschreibt nur Deutschland; andere Länder müssen in der Beschreibung nicht erwähnt werden.
+Eigener Store-Eintrag: Screenshots und Text dieser App konzentrieren sich auf Deutschland (anderer Text und andere Bilder als bei den übrigen Apps).

@@ -39,6 +39,8 @@ android {
         create("full") { dimension = "country"; applicationId = "com.superplanner.calendar" }
         // "Super Calendar Español": Spain only (name/icon/text in src/es), other countries are downloaded when chosen
         create("es") { dimension = "country"; applicationId = "com.supercalendar.espanol" }
+        // "Super Calendar Deutschland": Germany inside (packs/DE.pk is copied into the APK, see below), other countries downloaded
+        create("de") { dimension = "country"; applicationId = "com.supercalendar.deutschland" }
     }
 
     signingConfigs {
@@ -80,6 +82,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// The pack of the main country of a country app: copied from the one shared folder (src/full/assets/packs) into the
+// assets of that flavor only (Spain is inside the page itself, so "es" needs nothing). A next country app = one line here.
+listOf("de").forEach { cc ->
+    val up = cc.uppercase()
+    val copyPack = tasks.register<Copy>("copyPack$up") {
+        from("src/full/assets/packs/$up.pk")
+        into(layout.buildDirectory.dir("generated/packs-$cc/packs"))
+    }
+    android.sourceSets.getByName(cc).assets.srcDir(layout.buildDirectory.dir("generated/packs-$cc"))
+    tasks.named("preBuild") { dependsOn(copyPack) }
 }
 
 kotlin {
