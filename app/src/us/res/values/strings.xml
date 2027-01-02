@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Super Calendar USA</string>
+    <string name="default_country" translatable="false">US</string>
+    <string name="update_apk_name" translatable="false">Super-Calendar-USA-Android.apk</string>
+</resources>

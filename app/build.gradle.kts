@@ -41,6 +41,8 @@ android {
         create("es") { dimension = "country"; applicationId = "com.supercalendar.espanol" }
         // "Super Calendar Deutschland": Germany inside (packs/DE.pk is copied into the APK, see below), other countries downloaded
         create("de") { dimension = "country"; applicationId = "com.supercalendar.deutschland" }
+        // "Super Calendar USA": United States inside (packs/US.pk is copied into the APK, see below), other countries downloaded
+        create("us") { dimension = "country"; applicationId = "com.supercalendar.usa" }
     }
 
     signingConfigs {
@@ -86,7 +88,7 @@ android {
 
 // The pack of the main country of a country app: copied from the one shared folder (src/full/assets/packs) into the
 // assets of that flavor only (Spain is inside the page itself, so "es" needs nothing). A next country app = one line here.
-listOf("de").forEach { cc ->
+listOf("de", "us").forEach { cc ->
     val up = cc.uppercase()
     val copyPack = tasks.register<Copy>("copyPack$up") {
         from("src/full/assets/packs/$up.pk")
