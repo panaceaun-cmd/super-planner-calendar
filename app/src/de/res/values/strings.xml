@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Super Deutsch Kalender</string>
     <string name="default_country" translatable="false">DE</string>
+    <string name="update_apk_name" translatable="false">Super-Deutsch-Kalender-Android.apk</string>
 </resources>

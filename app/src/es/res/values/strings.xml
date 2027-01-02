@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Súper Calendario Español</string>
     <string name="default_country" translatable="false">ES</string>
+    <string name="update_apk_name" translatable="false">Super-Calendar-Espanol-Android.apk</string>
 </resources>

@@ -1256,6 +1256,17 @@ async def main():
             check('country app with its own header picture (assets/brand.jpg): the page shows it with its proportions', await pg.evaluate("(()=>{const h=document.querySelector('header h1'); return h.style.backgroundImage.includes('brand.jpg') && h.style.aspectRatio.replace(/\\s/g,'')==='1448/337';})()"))
             check('Spain app: the Spanish data is inside the page, no pack was read for Spain', await pg.evaluate("window.__calls.raw===0 && !PACK"))
             await b.close()
+            # in-app update of a country app: it takes ITS OWN apk from the release (not the first one), and its texts carry its own name
+            b, pg = await new_page(p, {'__country': 'DE', '__region': 'bay', '__city': 'München', '__placeAsked': True, '__countryAsked': True, '__lang': 'en'}, droid("""window.AndroidBridge.appName = function(){ return 'Super Deutsch Kalender'; }; window.AndroidBridge.canSelfUpdate = function(){ return true; };
+                window.AndroidBridge.updateApkName = function(){ return 'Super-Deutsch-Kalender-Android.apk'; }; window.AndroidBridge.appVersion = function(){ return '1.1'; };
+                window.AndroidBridge.installUpdate = function(u){ window.__inst = u; };"""))
+            rel = {'name': 'build 999', 'tag_name': 'android-latest', 'assets': [{'name': n, 'browser_download_url': 'https://github.com/x/releases/download/android-latest/' + n} for n in ('Super-Calendar-Espanol-Android.apk', 'Super-Deutsch-Kalender-Android.apk', 'Super-Planner-Calendar-Android.apk')]}
+            await pg.route('https://api.github.com/**', lambda r: r.fulfill(json=rel))
+            await pg.evaluate("document.getElementById('updBtn').click()"); await pg.wait_for_timeout(2500)
+            await pg.evaluate("document.getElementById('updYes').click()"); await pg.wait_for_timeout(500)
+            check('country app update: the page asks the native side to install the APK of this very app', await pg.evaluate("window.__inst==='https://github.com/x/releases/download/android-latest/Super-Deutsch-Kalender-Android.apk'"), await pg.evaluate("String(window.__inst)"))
+            check('country app: the import hint carries the name of the app, not "Super Planner Calendar"', await pg.evaluate("t('sh_how').includes('Super Deutsch Kalender') && !t('sh_how').includes('Super Planner')"))
+            await b.close()
             b, pg = await new_page(p, {'__country': '', '__lang': 'en'}, droid())
             check('country app: starts with its own country without asking (no country picker)', await pg.evaluate("ctryCur()==='ES' && prefs.__countryAsked===true && !document.getElementById('countryPick')"), await pg.evaluate("JSON.stringify([prefs.__country, !!document.getElementById('countryPick')])"))
             await b.close()

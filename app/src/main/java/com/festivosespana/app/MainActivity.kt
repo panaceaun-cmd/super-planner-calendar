@@ -176,6 +176,8 @@ class MainActivity : AppCompatActivity() {
     }
     fun downloadAndInstall(url: String) {
         if (!url.startsWith("https://github.com/")) { updState("fail"); return }
+        // only the APK of this very app (every country app has its own file in the release): a wrong file would be installed as another app
+        if (url.substringAfterLast('/').substringBefore('?') != getString(R.string.update_apk_name)) { updState("fail"); return }
         if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
             try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (e: Exception) {}
             updState("perm"); return
@@ -914,8 +916,12 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun canSelfUpdate(): Boolean = try {
             (activity.packageManager.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions ?: emptyArray())
-                .contains(Manifest.permission.REQUEST_INSTALL_PACKAGES) && activity.packageName == "com.superplanner.calendar"   // the APK updater only knows the "full" app
+                .contains(Manifest.permission.REQUEST_INSTALL_PACKAGES)
         } catch (e: Exception) { false }
+
+        // name of the APK file of this app in the release (each country app updates itself with its own file)
+        @JavascriptInterface
+        fun updateApkName(): String = activity.getString(R.string.update_apk_name)
 
         @JavascriptInterface
         fun pickImage() { activity.runOnUiThread { activity.imageLauncher.launch(arrayOf("image/*")) } }

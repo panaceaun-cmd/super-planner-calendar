@@ -1748,6 +1748,7 @@ function t(k, v){
   if(s==null) s = I18N.es[k];
   if(s==null) return k;
   if(v) s = s.replace(/\{(\w+)\}/g, (m,x)=> v[x]!==undefined ? v[x] : m);
+  if(window.__APPNAME && (k === 'footer' || k === 'sh_how')) s = s.replace('Super Planner Calendar', window.__APPNAME);   // country apps name themselves
   return s;
 }
 function descFor(id, es){
@@ -15741,14 +15742,15 @@ for(const l in OFF_TR){ if(I18N[l]) Object.assign(I18N[l], OFF_TR[l]); }
   async function checkAndroid(auto){
     if(!auto) showToast(t('upd_checking'));
     const j = await latestRel('android-latest', /\.apk$/i);
-    const latest = j ? buildNo(j) : 0, apk = j && (j.assets || []).find(x=> /\.apk$/i.test(x.name));
+    const want = (AndroidBridge.updateApkName && AndroidBridge.updateApkName()) || '';          // the file of THIS app (every country app has its own)
+    const latest = j ? buildNo(j) : 0, apk = j && (j.assets || []).find(x=> want ? x.name === want : /\.apk$/i.test(x.name));
     if(!latest || !apk){ if(j) DBG.push(!apk ? 'no apk' : 'no build number in "' + String(j.name || j.tag_name) + '"'); if(!auto) window.onUpdateState('fail'); return; }
     const curS = String(AndroidBridge.appVersion() || ''), cur = +(curS.split('.')[1] || 0);
     if(cur >= latest){ if(!auto) showToast('✅ ' + t('upd_latest', {v: curS}), 4000); return; }
     if(auto && prefs.__updSkip === latest) return;               // the user already said "No" to this build
     const o = calDlg('<h3>🔄 ' + esc(t('upd_avail')) + '</h3><p>' + esc(t('upd_ask', {v: '1.' + latest, c: curS})) + '</p><div class="brow"><button type="button" id="updNo">' + esc(t('cal_no')) + '</button><button type="button" class="pri" id="updYes">' + esc(t('upd_yes')) + '</button></div>');
     o.querySelector('#updNo').onclick = ()=>{ if(auto){ prefs.__updSkip = latest; savePrefs(); } calDlgClose(); };
-    o.querySelector('#updYes').onclick = ()=>{ calDlgClose(); showToast('⬇️ ' + t('upd_new', {v: '1.' + latest}), 5000); AndroidBridge.installUpdate(apk.browser_download_url); };
+    o.querySelector('#updYes').onclick = ()=>{ calDlgClose(); showToast('⬇️ ' + t('upd_new', {v: '1.' + latest}), 30000); AndroidBridge.installUpdate(apk.browser_download_url); };
   }
   // Windows: the program carries the page inside the installation; the newest Setup.exe is downloaded when it is newer than the last one downloaded
   async function checkWindows(){
