@@ -52,8 +52,20 @@ jobs:
           gradle assembleFullQa assembleEsQa assembleDeQa --stacktrace
           cp app/build/outputs/apk/full/qa/app-full-qa.apk Super-Planner-Calendar-Android.apk
           cp app/build/outputs/apk/es/qa/app-es-qa.apk Super-Calendar-Espanol-Android.apk
-          cp app/build/outputs/apk/de/qa/app-de-qa.apk Super-Calendar-Deutschland-Android.apk
+          cp app/build/outputs/apk/de/qa/app-de-qa.apk Super-Deutsch-Kalender-Android.apk
           ls -l *.apk
+
+      - name: Check what each APK installs (package, name, launcher icons)
+        run: |
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          for f in Super-Planner-Calendar-Android.apk Super-Calendar-Espanol-Android.apk Super-Deutsch-Kalender-Android.apk; do
+            out=$($AAPT dump badging "$f")
+            pkg=$(echo "$out" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+            label=$(echo "$out" | sed -n "s/^application-label:'\(.*\)'/\1/p" | head -1)
+            n=$(echo "$out" | grep -c "^launchable-activity")
+            echo "::notice title=$f::package=$pkg name=$label launcher-icons=$n"
+            [ "$n" = "1" ] || { echo "::error::$f has $n launcher entries"; exit 1; }
+          done
 
       - name: Decode keystore
         if: env.HAS_KEYSTORE == 'true'
@@ -70,7 +82,7 @@ jobs:
           gradle bundleFullRelease bundleEsRelease bundleDeRelease --stacktrace
           cp app/build/outputs/bundle/fullRelease/app-full-release.aab Super-Planner-Calendar-Android-GooglePlay.aab
           cp app/build/outputs/bundle/esRelease/app-es-release.aab Super-Calendar-Espanol-GooglePlay.aab
-          cp app/build/outputs/bundle/deRelease/app-de-release.aab Super-Calendar-Deutschland-GooglePlay.aab
+          cp app/build/outputs/bundle/deRelease/app-de-release.aab Super-Deutsch-Kalender-GooglePlay.aab
 
       # a Release instead of an artifact: release files do not use the Actions storage quota
       - name: Publish to Release (android-latest)
@@ -78,7 +90,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-latest --cleanup-tag --yes || true
-          gh release create android-latest Super-Planner-Calendar-Android.apk Super-Calendar-Espanol-Android.apk Super-Calendar-Deutschland-Android.apk $( [ -f Super-Planner-Calendar-Android-GooglePlay.aab ] && echo Super-Planner-Calendar-Android-GooglePlay.aab Super-Calendar-Espanol-GooglePlay.aab Super-Calendar-Deutschland-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
+          gh release create android-latest Super-Planner-Calendar-Android.apk Super-Calendar-Espanol-Android.apk Super-Deutsch-Kalender-Android.apk $( [ -f Super-Planner-Calendar-Android-GooglePlay.aab ] && echo Super-Planner-Calendar-Android-GooglePlay.aab Super-Calendar-Espanol-GooglePlay.aab Super-Deutsch-Kalender-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
             --title "Android (build ${{ github.run_number }})" \
             --notes "Automatic build #${{ github.run_number }} of commit ${{ github.sha }}. Replaced by the next build."
 

@@ -11946,6 +11946,17 @@ function xcWxChoose(){
 }
 // country apps: the header title is a picture with gold lettering, so the name of the app is drawn the same way (gold letters, dark edge, warm glow)
 function brandTitlePaint(name){
+  const h0 = document.querySelector('header h1'); if(!h0) return;
+  // the app can bring its own header picture (assets/brand.jpg of the flavor); without it the lettering is drawn
+  const im = new Image();
+  im.onload = function(){
+    h0.style.setProperty('background-image', 'url(brand.jpg)', 'important'); h0.style.setProperty('background-size', 'cover', 'important');
+    h0.style.setProperty('aspect-ratio', im.naturalWidth + ' / ' + im.naturalHeight, 'important');
+  };
+  im.onerror = function(){ brandTitleDraw(name); };
+  im.src = 'brand.jpg';
+}
+function brandTitleDraw(name){
   try{
     const h = document.querySelector('header h1'); if(!h) return;
     const W = 1440, H = 206, c = document.createElement('canvas'); c.width = W; c.height = H;

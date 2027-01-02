@@ -1,6 +1,6 @@
-# Super Calendar Español — first publication in Google Play (checklist)
+# Súper Calendario Español — first publication in Google Play (checklist)
 
-Package: `com.supercalendar.espanol` · Name: Super Calendar Español · Privacy policy: https://panaceaun-cmd.github.io/super-calendar-privacy.html
+Package: `com.supercalendar.espanol` · Name: Súper Calendario Español · Privacy policy: https://panaceaun-cmd.github.io/super-calendar-privacy.html
 
 Files (this folder): `icon-512.png`, `feature-1024x500.png`, `screenshot-1..4.png` (1080x1920), texts in `listing-es.txt`.
 Signed bundle (after the upload key exists): https://github.com/panaceaun-cmd/super-planner-calendar/releases/download/android-latest/Super-Calendar-Espanol-GooglePlay.aab

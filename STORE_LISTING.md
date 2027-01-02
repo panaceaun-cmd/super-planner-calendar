@@ -39,10 +39,10 @@ Opcional: se muestran desde tu agenda, sin salir de tu teléfono, con la edad qu
 
 ---
 
-# Super Calendar Español (com.supercalendar.espanol)
+# Súper Calendario Español (com.supercalendar.espanol)
 
 ## Nombre de la app (máx. 30 caracteres)
-Super Calendar Español
+Súper Calendario Español
 
 ## Descripción breve (máx. 80 caracteres)
 Festivos de España por comunidad y ciudad, puentes y recordatorios. Sin anuncios
@@ -53,10 +53,10 @@ Ficha propia: capturas y texto de este app centrados en España (otro texto e im
 
 ---
 
-# Super Calendar Deutschland (com.supercalendar.deutschland)
+# Super Deutsch Kalender (com.supercalendar.deutschland)
 
 ## App-Name (max. 30 Zeichen)
-Super Calendar Deutschland
+Super Deutsch Kalender
 
 ## Kurzbeschreibung (max. 80 Zeichen)
 Feiertage in Deutschland nach Bundesland und Ort, Brückentage, Erinnerungen

@@ -1251,6 +1251,9 @@ async def main():
               const c=document.createElement('canvas'); c.width=img.width; c.height=img.height; const g=c.getContext('2d'); g.drawImage(img,0,0);
               const d=g.getImageData(0,0,c.width,c.height).data; let gold=0; for(let i=0;i<d.length;i+=4) if(d[i+3]>200 && d[i]>200 && d[i+1]>150 && d[i+2]<120) gold++;
               return img.width===1440 && img.height===206 && gold>3000;})()"""))
+            await pg.route('**/brand.jpg', lambda r: r.fulfill(path=os.path.join(_SRC, 'es', 'assets', 'brand.jpg'), content_type='image/jpeg'))
+            await pg.reload(); await pg.wait_for_timeout(3000)
+            check('country app with its own header picture (assets/brand.jpg): the page shows it with its proportions', await pg.evaluate("(()=>{const h=document.querySelector('header h1'); return h.style.backgroundImage.includes('brand.jpg') && h.style.aspectRatio.replace(/\\s/g,'')==='1448/337';})()"))
             check('Spain app: the Spanish data is inside the page, no pack was read for Spain', await pg.evaluate("window.__calls.raw===0 && !PACK"))
             await b.close()
             b, pg = await new_page(p, {'__country': '', '__lang': 'en'}, droid())
