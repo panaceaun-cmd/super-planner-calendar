@@ -7,6 +7,7 @@ import os, sys
 from PIL import Image, ImageDraw, ImageFilter
 
 cc, icon_p, banner_p = sys.argv[1].lower(), sys.argv[2], sys.argv[3]
+FULL = len(sys.argv) > 4 and sys.argv[4] == 'full'   # banner is a finished rounded picture: use all of it (minus the rounded rim), no band crop
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 res = os.path.join(R, 'app', 'src', cc, 'res'); assets = os.path.join(R, 'app', 'src', cc, 'assets'); store = os.path.join(R, 'store', cc)
 for d in (res, assets, store): os.makedirs(d, exist_ok=True)
@@ -41,9 +42,18 @@ save(k, f'{store}/icon-512.png')
 
 ban = Image.open(banner_p).convert('RGB'); bw, bh = ban.size
 # header picture: the band around the lettering (the page shows it with the width of the screen)
-hb = ban.crop((0, int(bh * .14), bw, int(bh * .84))).resize((1448, int(1448 * (bh * .70) / bw)), Image.LANCZOS)
+if FULL:
+    m_ = 70; ban = ban.crop((m_, m_, bw - m_, bh - m_)); bw, bh = ban.size
+    hb = ban.resize((1448, int(1448 * bh / bw)), Image.LANCZOS)
+else:
+    hb = ban.crop((0, int(bh * .14), bw, int(bh * .84))).resize((1448, int(1448 * (bh * .70) / bw)), Image.LANCZOS)
 save(hb, f'{assets}/brand.jpg', quality=88, optimize=True)
 # Google Play feature graphic 1024x500: the banner in the middle, the flag stripes continue above and below
+if FULL:   # calm background = the banner itself, enlarged and blurred; the whole banner in the middle
+    bg = ban.resize((1024, int(1024 * bh / bw)), Image.LANCZOS); k_ = 500 / bg.height
+    bg = bg.resize((int(1024 * k_), 500), Image.LANCZOS).crop(((int(1024 * k_) - 1024) // 2, 0, (int(1024 * k_) - 1024) // 2 + 1024, 500)).filter(ImageFilter.GaussianBlur(70))
+    fb = ban.resize((int(500 * bw / bh * 0.92), int(500 * 0.92)), Image.LANCZOS) if 500 * bw / bh * 0.92 <= 1024 else ban.resize((1024, int(1024 * bh / bw)), Image.LANCZOS)
+    bg.paste(fb, ((1024 - fb.width) // 2, (500 - fb.height) // 2)); bg.save(f'{store}/feature-1024x500.png'); print('brand for', cc, 'done (full):', hb.size); sys.exit(0)
 fb = ban.resize((1024, int(1024 * bh / bw)), Image.LANCZOS); cv = Image.new('RGB', (1024, 500)); y0 = (500 - fb.height) // 2
 top = fb.crop((0, 0, 1024, 1)).resize((1024, y0 + 1)); bot = fb.crop((0, fb.height - 1, 1024, fb.height)).resize((1024, 500 - y0 - fb.height + 1))
 cv.paste(top, (0, 0)); cv.paste(bot, (0, y0 + fb.height - 1)); cv.paste(fb, (0, y0))
