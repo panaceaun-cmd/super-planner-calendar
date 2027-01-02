@@ -129,8 +129,10 @@ jobs:
           if [ -z "$GH_TOKEN" ]; then echo "::error::Secret UPDATES_TOKEN is empty: add it in the settings of the repository (Secrets and variables > Actions)"; exit 1; fi
           gh release view content-latest --repo $R >/dev/null 2>&1 || gh release create content-latest --repo $R --title "Shared content" --notes "Page and country data packs downloaded by the apps"
           cd content-out
-          gh release upload content-latest app.html pack-*.pk --repo $R --clobber
-          gh release upload content-latest content.json --repo $R --clobber
+          # retry helper: uploads and the public CDN can fail transiently
+          retry() { n=0; until "$@"; do n=$((n+1)); [ $n -ge 5 ] && { echo "::error::failed after 5 tries: $*"; return 1; }; echo "retry $n: $*"; sleep $((n*10)); done; }
+          retry gh release upload content-latest app.html pack-*.pk --repo $R --clobber
+          retry gh release upload content-latest content.json --repo $R --clobber
           # what the apps will really do: read the manifest from the public address (no token)
-          curl -fsSL -o /tmp/content.json "https://github.com/$R/releases/download/content-latest/content.json"
+          retry curl -fsSL -o /tmp/content.json "https://github.com/$R/releases/download/content-latest/content.json"
           echo "public content.json OK: $(wc -c < /tmp/content.json) bytes"
